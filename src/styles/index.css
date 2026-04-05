@@ -1,0 +1,18 @@
+@import './fonts.css';
+@import './tailwind.css';
+@import './theme.css';
+
+/* Print styles for PDF generation */
+@media print {
+  body > *:not(#print-root) {
+    display: none !important;
+  }
+  #pdf-content {
+    display: block !important;
+    padding: 20mm;
+    font-family: 'Times New Roman', serif;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
