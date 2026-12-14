@@ -279,7 +279,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-y-auto">
+        <main key={location.pathname} className="flex-1 overflow-y-auto">
           {children}
         </main>
       </div>

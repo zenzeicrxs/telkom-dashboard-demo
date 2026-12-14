@@ -95,6 +95,7 @@ model RevenueSplitRule {
 
 model Simulation {
   id             String            @id @default(uuid())
+  selectedScenario String?
   simCode        String            @unique
   salesId        String
   sales          User              @relation(fields: [salesId], references: [id])

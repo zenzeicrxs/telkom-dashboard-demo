@@ -77,6 +77,7 @@ const normalizeSimulationFromApi = (simulation: any): Simulation => ({
   sim_code: simulation.sim_code ?? simulation.simCode,
   sales_id: simulation.sales_id ?? simulation.salesId ?? 'unknown',
   sales_name: simulation.sales_name ?? simulation.salesName ?? 'Sales',
+  selected_scenario: simulation.selected_scenario,
   status: mapBackendStatus(simulation.status),
   created_at: simulation.created_at ?? simulation.createdAt ?? new Date().toISOString(),
   updated_at: simulation.updated_at ?? simulation.updatedAt ?? new Date().toISOString(),
@@ -340,7 +341,7 @@ const applyScenario = (simId: string, scenarioId: 'standard' | 'efficient' | 'pr
       const product = _state.products.find(item => item.id === parameter.product_id);
       if (!product) return parameter;
 
-      if (scenarioId === 'standard') return parameter;
+      if (scenarioId === simulation.selected_scenario || scenarioId === 'standard') return parameter;
       if (scenarioId === 'efficient') {
         return { ...parameter, bandwidth: Math.max(1, Math.round(parameter.bandwidth * 0.75)), tarif_total: 0 };
       }
@@ -357,7 +358,7 @@ const applyScenario = (simId: string, scenarioId: 'standard' | 'efficient' | 'pr
     legal_review: undefined,
   }));
   appendAuditLog('apply_scenario', 'simulation', simId, `Skenario ${scenarioId} diterapkan pada simulasi ${simId}`);
-  runSimulation(simId);
+  runSimulation(simId, scenarioId);
 };
 
 const removeServiceParameter = (simId: string, paramId: string) =>
@@ -365,7 +366,7 @@ const removeServiceParameter = (simId: string, paramId: string) =>
     ...s, service_parameters: s.service_parameters.filter(p => p.id !== paramId),
   }));
 
-const runSimulation = (simId: string) => {
+const runSimulation = (simId: string, selectedScenario: Simulation['selected_scenario'] = null) => {
   _updateSim(simId, s => {
     const paramsWithTariff = s.service_parameters.map(p => {
       const product = _state.products.find(pr => pr.id === p.product_id);
@@ -405,6 +406,7 @@ const runSimulation = (simId: string) => {
     return {
       ...s,
       status: 'Draft',
+      selected_scenario: selectedScenario,
       service_parameters: paramsWithTariff,
       revenue_splitting: {
         ...revenueSplit,
@@ -447,6 +449,7 @@ const sendToLegal = async (simId: string) => {
     const calculated = await apiRequest<Pick<Simulation, 'service_parameters' | 'revenue_splitting'>>(`/simulations/${simId}`, {
       method: 'PUT',
       body: JSON.stringify({
+        selected_scenario: simulation.selected_scenario,
         budget_input: simulation.budget_input,
         service_parameters: simulation.service_parameters,
         revenue_splitting: simulation.revenue_splitting,

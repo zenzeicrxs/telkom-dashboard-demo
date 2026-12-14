@@ -59,6 +59,7 @@ const normalizeSimulation = (simulation) => ({
   sim_code: simulation.simCode,
   sales_id: simulation.salesId,
   sales_name: simulation.sales?.name || simulation.salesId,
+  selected_scenario: simulation.selectedScenario,
   status: simulation.status,
   created_at: simulation.createdAt,
   updated_at: simulation.updatedAt,
@@ -316,6 +317,7 @@ app.get('/api/simulations', authMiddleware, async (req, res) => {
     sim_code: sim.simCode,
     sales_id: sim.salesId,
     sales_name: sim.sales?.name || sim.salesId,
+    selected_scenario: sim.selectedScenario,
     status: sim.status,
     created_at: sim.createdAt,
     updated_at: sim.updatedAt,
@@ -458,6 +460,7 @@ app.get('/api/simulations/:id', authMiddleware, async (req, res) => {
     sim_code: simulation.simCode,
     sales_id: simulation.salesId,
     sales_name: simulation.sales?.name || simulation.salesId,
+    selected_scenario: simulation.selectedScenario,
     status: simulation.status,
     created_at: simulation.createdAt,
     updated_at: simulation.updatedAt,
@@ -505,6 +508,10 @@ app.get('/api/simulations/:id', authMiddleware, async (req, res) => {
 
 app.put('/api/simulations/:id', authMiddleware, async (req, res) => {
   const { budget_input } = req.body || {};
+  const selectedScenario = req.body?.selected_scenario;
+  if (selectedScenario != null && !['standard', 'efficient', 'premium', 'negotiated'].includes(selectedScenario)) {
+    return res.status(400).json({ message: 'Skenario tidak dikenal' });
+  }
   let { service_parameters = [] } = req.body || {};
   let revenue_splitting;
   const simulation = await prisma.simulation.findUnique({ where: { id: req.params.id } });
@@ -542,6 +549,7 @@ app.put('/api/simulations/:id', authMiddleware, async (req, res) => {
         location: budget_input.lokasi || '',
         notes: budget_input.keterangan || '',
         budget: Number(budget_input.pagu_anggaran),
+        selectedScenario,
         items: {
           deleteMany: {},
           create: service_parameters.map((item) => ({

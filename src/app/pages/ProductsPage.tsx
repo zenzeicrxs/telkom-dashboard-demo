@@ -1,3 +1,4 @@
+import { FieldSelect, SelectItem } from '../components/ui/select';
 import { ConfirmationDialog } from '../components/ConfirmationDialog';
 import { Dialog, DialogContent, DialogTitle } from '../components/ui/dialog';
 import React, { useState } from 'react';
@@ -139,14 +140,13 @@ const ProductFormModal: React.FC<ProductFormModalProps> = ({ mode, initial, exis
                 className={`w-full px-3 py-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-400 ${errors.category ? 'border-red-300' : 'border-slate-200'}`}
               />
             ) : (
-              <select
-                value={form.category}
-                onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
+              <FieldSelect label="Kategori" placeholder="Pilih kategori"
+                value={String(form.category)}
+                onValueChange={value => setForm(f => ({ ...f, category: value }))}
                 className={`w-full px-3 py-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-400 bg-white ${errors.category ? 'border-red-300' : 'border-slate-200'}`}
               >
-                <option value="">-- Pilih kategori --</option>
-                {allCategories.map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
+                {allCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+              </FieldSelect>
             )}
             {errors.category && <p className="text-xs text-red-500 mt-1">{errors.category}</p>}
           </div>

@@ -1,3 +1,4 @@
+import { FieldSelect, SelectItem } from '../components/ui/select';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { PlusCircle, Search, Filter, ArrowRight, FileText, ChevronUp, ChevronDown } from 'lucide-react';
@@ -119,14 +120,14 @@ export const SimulationListPage: React.FC = () => {
           </div>
           <div className="flex items-center gap-2">
             <Filter size={15} className="text-slate-400" />
-            <select
-              value={filterStatus}
-              onChange={e => setFilterStatus(e.target.value)}
+            <FieldSelect label="Status simulasi"
+              value={String(filterStatus)}
+              onValueChange={value => setFilterStatus(value)}
               className="border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-400 bg-white"
             >
-              <option value="all">Semua Status</option>
-              {statusOptions.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
+              <SelectItem value="all">Semua Status</SelectItem>
+              {statusOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+            </FieldSelect>
           </div>
         </div>
       </div>

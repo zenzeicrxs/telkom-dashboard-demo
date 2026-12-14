@@ -1,3 +1,4 @@
+import { FieldSelect, SelectItem } from '../components/ui/select';
 import React, { useMemo, useState } from 'react';
 import { BarChart3, Download, FileSpreadsheet, Filter, TrendingUp, Clock3, CircleCheck, AlertTriangle } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -81,9 +82,9 @@ export const ExecutiveReportPage: React.FC = () => {
     <div className="bg-white rounded-xl border border-slate-100 p-4 flex flex-col gap-3 lg:flex-row lg:items-center">
       <div className="flex items-center gap-2 text-sm font-medium text-slate-600"><Filter size={15} /> Filter laporan</div>
       <div className="flex flex-wrap gap-1.5">{(Object.entries(PERIODS) as [Period, string][]).map(([key, label]) => <button key={key} onClick={() => setPeriod(key)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${period === key ? 'bg-blue-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>{label}</button>)}</div>
-      <select value={status} onChange={event => setStatus(event.target.value as SimulationStatus | 'Semua')} className="lg:ml-auto px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-700 bg-white">
-        {STATUS_OPTIONS.map(option => <option key={option}>{option}</option>)}
-      </select>
+      <FieldSelect label="Status laporan" value={String(status)} onValueChange={value => setStatus(value as SimulationStatus | 'Semua')} className="lg:ml-auto px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-700 bg-white">
+        {STATUS_OPTIONS.map(option => <SelectItem key={option} value={option}>{option}</SelectItem>)}
+      </FieldSelect>
     </div>
 
     <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">{cards.map(card => <div key={card.label} className="bg-white rounded-xl p-5 border border-slate-100 shadow-sm"><div className="flex items-center justify-between"><div><p className="text-xs text-slate-500">{card.label}</p><p className="text-xl font-bold text-slate-800 mt-1">{card.value}</p></div><div className={`w-10 h-10 rounded-xl flex items-center justify-center ${card.style}`}><card.icon size={18} /></div></div></div>)}</div>

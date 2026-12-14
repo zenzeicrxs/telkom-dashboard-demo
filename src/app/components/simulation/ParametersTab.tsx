@@ -1,3 +1,4 @@
+import { FieldSelect, SelectItem } from '../ui/select';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Plus, Trash2, Play, Package, Zap, Tag, DollarSign, ChevronDown, ChevronUp } from 'lucide-react';
@@ -152,22 +153,21 @@ export const ParametersTab: React.FC<Props> = ({ simulation, canEdit, onParamCha
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="lg:col-span-2">
               <label className="block text-xs font-medium text-slate-600 mb-1.5">Produk Telkom</label>
-              <select
-                value={form.product_id}
-                onChange={e => {
-                  setForm(f => ({ ...f, product_id: e.target.value, custom_price: undefined, discount_percent: undefined }));
+              <FieldSelect label="Produk layanan" placeholder="Pilih produk"
+                value={String(form.product_id)}
+                onValueChange={value => {
+                  setForm(f => ({ ...f, product_id: value, custom_price: undefined, discount_percent: undefined }));
                   setShowPricingOptions(false);
                   setFormError('');
                 }}
-                className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-400"
+                className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-200"
               >
-                <option value="">-- Pilih produk --</option>
                 {products.map(p => (
-                  <option key={p.id} value={p.id}>
+                  <SelectItem key={p.id} value={p.id}>
                     {p.product_name} ({p.category}) — Rp {p.base_price.toLocaleString('id-ID')}/Mbps/bln
-                  </option>
+                  </SelectItem>
                 ))}
-              </select>
+              </FieldSelect>
             </div>
 
             <div>
@@ -175,32 +175,32 @@ export const ParametersTab: React.FC<Props> = ({ simulation, canEdit, onParamCha
               <input
                 type="number" min={1} value={form.bandwidth}
                 onChange={e => { setForm(f => ({ ...f, bandwidth: Number(e.target.value) })); setFormError(''); }}
-                className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-400"
+                className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-200"
               />
             </div>
 
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1.5">SLA (%)</label>
-              <select
-                value={form.sla}
-                onChange={e => setForm(f => ({ ...f, sla: Number(e.target.value) as 95 | 97 | 99 }))}
-                className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-400"
+              <FieldSelect label="SLA"
+                value={String(form.sla)}
+                onValueChange={value => setForm(f => ({ ...f, sla: Number(value) as 95 | 97 | 99 }))}
+                className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-200"
               >
-                <option value={95}>95% (modifier ×1.00)</option>
-                <option value={97}>97% (modifier ×1.10)</option>
-                <option value={99}>99% Premium (modifier ×1.20)</option>
-              </select>
+                <SelectItem value={String(95)}>95% (modifier ×1.00)</SelectItem>
+                <SelectItem value={String(97)}>97% (modifier ×1.10)</SelectItem>
+                <SelectItem value={String(99)}>99% Premium (modifier ×1.20)</SelectItem>
+              </FieldSelect>
             </div>
 
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1.5">Durasi Kontrak (bulan)</label>
-              <select
-                value={form.durasi_kontrak}
-                onChange={e => setForm(f => ({ ...f, durasi_kontrak: Number(e.target.value) }))}
-                className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-400"
+              <FieldSelect label="Durasi kontrak"
+                value={String(form.durasi_kontrak)}
+                onValueChange={value => setForm(f => ({ ...f, durasi_kontrak: Number(value) }))}
+                className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-200"
               >
-                {[6, 12, 18, 24, 36, 48, 60].map(n => <option key={n} value={n}>{n} bulan</option>)}
-              </select>
+                {[6, 12, 18, 24, 36, 48, 60].map(n => <SelectItem key={n} value={String(n)}>{n} bulan</SelectItem>)}
+              </FieldSelect>
             </div>
 
             <div>
@@ -209,7 +209,7 @@ export const ParametersTab: React.FC<Props> = ({ simulation, canEdit, onParamCha
                 type="text" value={form.komponen_layanan_lain}
                 onChange={e => setForm(f => ({ ...f, komponen_layanan_lain: e.target.value }))}
                 placeholder="CPE, Instalasi, Maintenance, dll"
-                className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-400"
+                className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-200"
               />
             </div>
           </div>

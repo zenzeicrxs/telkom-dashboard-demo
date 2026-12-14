@@ -1,3 +1,4 @@
+import { FieldSelect, SelectItem } from '../ui/select';
 import { ConfirmationDialog } from '../ConfirmationDialog';
 import React, { useState, useEffect } from 'react';
 import { Save, Edit3, MapPin, Building2, Calendar, Wallet, Trash2, AlertTriangle, X } from 'lucide-react';
@@ -234,14 +235,13 @@ export const BudgetTab: React.FC<Props> = ({ simulation, canEdit, onBudgetSaved 
         <div>
           <label className="block text-xs font-medium text-slate-600 mb-1.5">Sektor Industri</label>
           {editing ? (
-            <select
-              value={form.sektor}
-              onChange={e => setForm(f => ({ ...f, sektor: e.target.value }))}
+            <FieldSelect label="Sektor" placeholder="Pilih sektor"
+              value={String(form.sektor)}
+              onValueChange={value => setForm(f => ({ ...f, sektor: value }))}
               className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-400 bg-white"
             >
-              <option value="">-- Pilih sektor --</option>
-              {SEKTOR_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
+              {SEKTOR_OPTIONS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+            </FieldSelect>
           ) : (
             <div className="px-3 py-2.5 bg-slate-50 rounded-lg text-sm text-slate-700">
               {form.sektor || '-'}

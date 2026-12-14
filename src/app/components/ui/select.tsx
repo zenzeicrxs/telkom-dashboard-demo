@@ -187,3 +187,19 @@ export {
   SelectTrigger,
   SelectValue,
 };
+
+export function FieldSelect({ label, placeholder, value, onValueChange, className, children }: {
+  label: string;
+  placeholder?: string;
+  value: string;
+  onValueChange: (value: string) => void;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return <Select value={value} onValueChange={onValueChange}>
+    <SelectTrigger type="button" aria-label={label} className={className}>
+      <SelectValue placeholder={placeholder} />
+    </SelectTrigger>
+    <SelectContent collisionPadding={8}>{children}</SelectContent>
+  </Select>;
+}

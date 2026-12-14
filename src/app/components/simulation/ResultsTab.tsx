@@ -22,7 +22,7 @@ export const ResultsTab: React.FC<Props> = ({ simulation, canEdit = false, onEdi
   const baseTotal = simulation.revenue_splitting?.total_contract ?? 0;
   const budget = simulation.budget_input?.pagu_anggaran;
   const hasBudget = budget !== undefined && budget > 0;
-  const [selectedScenario, setSelectedScenario] = useState('standard');
+  const [selectedScenario, setSelectedScenario] = useState<string>(simulation.selected_scenario ?? 'standard');
   const [applying, setApplying] = useState(false);
 
   const scenarios = useMemo(() => {
@@ -34,14 +34,15 @@ export const ResultsTab: React.FC<Props> = ({ simulation, canEdit = false, onEdi
     ];
 
     return definitions.map(definition => {
+      const alreadyApplied = definition.id === simulation.selected_scenario;
       const services = params.map(parameter => {
         const product = products.find(item => item.id === parameter.product_id);
         if (!product) return { parameter, product: undefined, bandwidth: parameter.bandwidth, sla: parameter.sla, effectivePrice: 0, tariff: 0 };
-        const bandwidth = definition.id === 'efficient' ? Math.max(1, Math.round(parameter.bandwidth * 0.75)) : parameter.bandwidth;
-        const sla = definition.id === 'premium' ? 99 as const : parameter.sla;
+        const bandwidth = !alreadyApplied && definition.id === 'efficient' ? Math.max(1, Math.round(parameter.bandwidth * 0.75)) : parameter.bandwidth;
+        const sla = !alreadyApplied && definition.id === 'premium' ? 99 as const : parameter.sla;
         const sourcePrice = getEffectivePrice(product.base_price, parameter.custom_price, parameter.discount_percent);
-        const effectivePrice = definition.id === 'negotiated' ? sourcePrice * 0.9 : sourcePrice;
-        const tariff = calculateTariff(product.base_price, bandwidth, parameter.durasi_kontrak, sla, effectivePrice);
+        const effectivePrice = !alreadyApplied && definition.id === 'negotiated' ? sourcePrice * 0.9 : sourcePrice;
+        const tariff = alreadyApplied ? parameter.tarif_total : calculateTariff(product.base_price, bandwidth, parameter.durasi_kontrak, sla, effectivePrice);
         return { parameter, product, bandwidth, sla, effectivePrice, tariff };
       });
       const total = services.reduce((sum, service) => sum + service.tariff, 0);
@@ -53,7 +54,7 @@ export const ResultsTab: React.FC<Props> = ({ simulation, canEdit = false, onEdi
         viable: hasBudget ? total <= budget : false,
       };
     });
-  }, [baseTotal, budget, hasBudget, params, products]);
+  }, [baseTotal, budget, hasBudget, params, products, simulation.selected_scenario]);
 
   const chosenScenario = scenarios.find(item => item.id === selectedScenario) ?? scenarios[0];
 
@@ -64,11 +65,12 @@ export const ResultsTab: React.FC<Props> = ({ simulation, canEdit = false, onEdi
     return min === max ? `${min}` : `${min} - ${max}`;
   };
 
+  const viewingSavedScenario = !!chosenScenario && chosenScenario.id === simulation.selected_scenario;
   const selectedDetails = chosenScenario ? {
     bandwidth: rangeLabel(chosenScenario.services.map(item => item.bandwidth)),
     sla: `${Math.min(...chosenScenario.services.map(item => item.sla))}% – ${Math.max(...chosenScenario.services.map(item => item.sla))}%`,
     duration: `${Math.min(...params.map(item => item.durasi_kontrak))} – ${Math.max(...params.map(item => item.durasi_kontrak))} bulan`,
-    price: chosenScenario.id === 'negotiated' ? 'Harga efektif −10%' : 'Harga efektif aktual',
+    price: !viewingSavedScenario && chosenScenario.id === 'negotiated' ? 'Harga efektif −10%' : 'Harga efektif aktual',
   } : null;
 
   if (params.length === 0) {
@@ -214,10 +216,11 @@ export const ResultsTab: React.FC<Props> = ({ simulation, canEdit = false, onEdi
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 p-4 bg-slate-50/70">
           {scenarios.map(item => {
             const isChosen = item.id === chosenScenario?.id;
-            const accent = 'border-red-600 ring-red-100';
+            const accent = 'border-slate-400 ring-slate-100';
             return <button key={item.id} disabled={applying} aria-pressed={isChosen} onClick={() => setSelectedScenario(item.id)} className={`relative min-w-0 text-left rounded-xl border bg-white p-4 transition-colors hover:border-red-300 ${isChosen ? `${accent} ring-2` : 'border-slate-200'}`}>
               {isChosen && <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-white"><Check size={13} strokeWidth={3} /></span>}
               <div className="text-xs font-bold text-slate-800 pr-6">{item.name}</div>
+              {simulation.selected_scenario === item.id && <span className="text-xs font-medium text-emerald-700">Skenario tersimpan</span>}
               <p className="mt-1 min-h-10 text-xs leading-relaxed text-slate-600">{item.description}</p>
               <div className="mt-3 break-words text-lg font-bold tabular-nums text-slate-900">{formatCurrency(item.total)}</div>
               <div className={`mt-1 text-xs font-semibold ${item.delta < 0 ? 'text-emerald-700' : item.delta > 0 ? 'text-orange-700' : 'text-slate-500'}`}>{item.delta === 0 ? 'Nilai acuan' : `${item.delta < 0 ? 'Hemat' : 'Naik'} ${formatCurrency(Math.abs(item.delta))}`}</div>
@@ -228,7 +231,7 @@ export const ResultsTab: React.FC<Props> = ({ simulation, canEdit = false, onEdi
         {chosenScenario && (
           <div className="m-4 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden">
             <div className="p-4 sm:p-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div><div className="flex items-center gap-2 text-slate-900 font-bold"><Sparkles size={16} /> Pratinjau: {chosenScenario.name}</div><p className="text-xs text-slate-600 mt-1 max-w-2xl">{chosenScenario.description} Perincian di bawah ini adalah proyeksi untuk skenario yang dipilih, belum mengubah simulasi tersimpan.</p></div>
+              <div><div className="flex items-center gap-2 text-slate-900 font-bold"><Sparkles size={16} /> {viewingSavedScenario ? 'Hasil tersimpan' : 'Pratinjau'} · {chosenScenario.name}</div><p className="text-xs text-slate-600 mt-1 max-w-2xl">{viewingSavedScenario ? 'Rincian berikut menggunakan parameter dan tarif yang disimpan saat skenario diterapkan.' : chosenScenario.description + ' Rincian berikut adalah proyeksi.'}</p></div>
               <div className={`rounded-lg px-3 py-2 text-right ${chosenScenario.viable ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}><div className="text-[10px] font-semibold uppercase">{hasBudget ? chosenScenario.viable ? 'Sisa pagu' : 'Kelebihan pagu' : 'Status pagu'}</div><div className="text-sm font-bold">{hasBudget ? formatCurrency(Math.abs(chosenScenario.remaining)) : 'Belum tersedia'}</div></div>
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 border-y border-slate-200 bg-white/70">

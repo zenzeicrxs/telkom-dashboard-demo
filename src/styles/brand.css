@@ -120,3 +120,27 @@ button:not(:disabled), a { cursor: pointer; }
   .telkom-workspace main h1 { font-size: 21px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
+
+.telkom-workspace :is(input, textarea, [data-slot="select-trigger"]):focus,
+[data-slot="select-trigger"][data-state="open"] {
+  outline: none;
+  border-color: #838b92;
+  box-shadow: 0 0 0 3px rgb(87 101 114 / 10%);
+}
+[data-slot="select-trigger"] { min-width: 0; min-height: 40px; text-align: left; }
+[data-slot="select-value"] { overflow: hidden; text-overflow: ellipsis; }
+[data-slot="select-content"] {
+  max-width: calc(100vw - 16px); border-radius: 10px; border-color: #dddfe1;
+  background: white; box-shadow: 0 8px 28px rgb(24 34 44 / 12%);
+}
+[data-slot="select-item"] { min-height: 36px; padding-left: 10px; border-radius: 6px; cursor: pointer; }
+[data-slot="select-item"][data-state="checked"] { font-weight: 600; background: #f0f3f4; }
+[data-slot="select-item"][data-highlighted] { outline: none; background: #e8edef; color: #202528; }
+.scenario-summary { border-radius: 5px; padding: 4px 8px; background: #eef4f1; color: #315946; font-weight: 600; }
+@keyframes simtara-enter { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .telkom-workspace main > div, .telkom-login, .simtara-panel,
+  .telkom-workspace section, .telkom-workspace [role="tabpanel"] { animation: simtara-enter 180ms ease-out; }
+  [data-slot="select-trigger"] svg { transition: transform 150ms ease-out; }
+  [data-slot="select-trigger"][data-state="open"] svg { transform: rotate(180deg); }
+}

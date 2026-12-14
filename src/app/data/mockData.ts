@@ -78,7 +78,15 @@ export interface LegalReview {
   revision_history: { date: string; status: string; notes: string }[];
 }
 
+export const scenarioLabels = {
+  standard: 'Konfigurasi Utama',
+  efficient: 'Efisiensi',
+  premium: 'Premium',
+  negotiated: 'Negosiasi',
+} as const;
+
 export interface Simulation {
+  selected_scenario?: keyof typeof scenarioLabels | null;
   id: string;
   sim_code: string;
   sales_id: string;

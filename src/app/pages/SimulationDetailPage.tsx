@@ -6,7 +6,7 @@ import {
   Shield, ChevronRight, Info, Trash2, XCircle
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { STATUS_COLORS } from '../data/mockData';
+import { scenarioLabels, STATUS_COLORS } from '../data/mockData';
 import { BudgetTab } from '../components/simulation/BudgetTab';
 import { ParametersTab } from '../components/simulation/ParametersTab';
 import { ResultsTab } from '../components/simulation/ResultsTab';
@@ -110,7 +110,7 @@ export const SimulationDetailPage: React.FC = () => {
   };
 
   const handleTabClick = (tabKey: TabKey) => {
-    if (canEdit && !scenarioConfirmed && ['revenue', 'review', 'documents'].includes(tabKey)) {
+    if (canEdit && !scenarioConfirmed && (!sim.selected_scenario || scenarioError) && ['revenue', 'review', 'documents'].includes(tabKey)) {
       setActiveTab('results');
       return;
     }
@@ -174,6 +174,9 @@ export const SimulationDetailPage: React.FC = () => {
               )}
               <ChevronRight size={10} />
               <span>Sales: {sim.sales_name}</span>
+              {sim.revenue_splitting && <span className="scenario-summary">
+                {sim.selected_scenario ? 'Skenario terpilih · ' + scenarioLabels[sim.selected_scenario] : 'Skenario belum tercatat'}
+              </span>}
               <ChevronRight size={10} />
               <span>{new Date(sim.updated_at).toLocaleDateString('id-ID')}</span>
             </div>
@@ -255,7 +258,7 @@ export const SimulationDetailPage: React.FC = () => {
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-4 lg:p-6">
+      <div key={activeTab} className="simtara-panel flex-1 overflow-y-auto p-4 lg:p-6">
         {/* Cancelled banner */}
         {sim.status === 'Dibatalkan' && (
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 mb-4 flex items-start gap-2">
