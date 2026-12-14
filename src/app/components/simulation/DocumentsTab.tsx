@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
+import { Dialog, DialogContent, DialogTitle } from '../ui/dialog';
 import { FileText, Printer, Download, QrCode, Shield, CheckCircle, Lock } from 'lucide-react';
 import { Simulation, formatCurrency, calculateTariff, SLA_MODIFIER } from '../../data/mockData';
 import { useApp } from '../../context/AppContext';
+import { apiRequest } from '../../lib/api';
 
 interface Props { simulation: Simulation; }
 
@@ -48,9 +50,30 @@ export const DocumentsTab: React.FC<Props> = ({ simulation }) => {
 
   const canGenerate = budget && params.length > 0 && rs;
   const isApproved = simulation.status === 'Disetujui' || simulation.status === 'Final';
+  const [generatingDoc, setGeneratingDoc] = useState(false);
+
+  const handleGenerateDocument = async (docType: 'proposal' | 'ba-split' = 'proposal') => {
+    if (!simulation.id) return;
+
+    setGeneratingDoc(true);
+    try {
+      await apiRequest('/documents/generate', {
+        method: 'POST',
+        body: JSON.stringify({
+          simulationId: simulation.id,
+          docType,
+          title: docType === 'proposal' ? `Proposal ${simulation.sim_code}` : `BA Split ${simulation.sim_code}`,
+        }),
+      });
+    } catch (error) {
+      console.warn('Document generation skipped or backend unavailable:', error);
+    } finally {
+      setGeneratingDoc(false);
+    }
+  };
 
   const handlePrint = () => {
-    setShowPreview(false);
+    setShowPreview(true);
     setTimeout(() => {
       window.print();
     }, 200);
@@ -76,8 +99,8 @@ export const DocumentsTab: React.FC<Props> = ({ simulation }) => {
     return (
       <div className="space-y-5">
         <div>
-          <h3 className="text-base font-semibold text-slate-800">Dokumen PDF Penawaran</h3>
-          <p className="text-sm text-slate-500">Dokumen penawaran resmi berdasarkan hasil simulasi</p>
+          <h3 className="text-base font-semibold text-slate-800">Berita Acara Pembagian Pendapatan</h3>
+          <p className="text-sm text-slate-500">Periksa rincian layanan, pembagian pendapatan, dan ruang tanda tangan sebelum mencetak.</p>
         </div>
 
         {/* Locked state */}
@@ -136,8 +159,8 @@ export const DocumentsTab: React.FC<Props> = ({ simulation }) => {
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="text-base font-semibold text-slate-800">Dokumen PDF Penawaran</h3>
-        <p className="text-sm text-slate-500">Dokumen penawaran resmi berdasarkan hasil simulasi</p>
+        <h3 className="text-base font-semibold text-slate-800">Berita Acara Pembagian Pendapatan</h3>
+        <p className="text-sm text-slate-500">Periksa rincian layanan, pembagian pendapatan, dan ruang tanda tangan sebelum mencetak.</p>
       </div>
 
       {/* Approval banner */}
@@ -161,7 +184,7 @@ export const DocumentsTab: React.FC<Props> = ({ simulation }) => {
           { title: 'Ringkasan Eksekutif', desc: 'Ringkasan simulasi untuk manajemen', icon: <CheckCircle size={20} /> },
         ].map(d => (
           <div key={d.title} className="bg-white rounded-xl border border-slate-100 p-4 text-center hover:shadow-sm transition-shadow">
-            <div className="w-12 h-12 rounded-xl bg-red-50 flex items-center justify-center mx-auto mb-3" style={{ color: '#CC0000' }}>
+            <div className="w-12 h-12 rounded-xl bg-red-50 flex items-center justify-center mx-auto mb-3" style={{ color: '#e21e26' }}>
               {d.icon}
             </div>
             <div className="text-sm font-semibold text-slate-700">{d.title}</div>
@@ -172,11 +195,15 @@ export const DocumentsTab: React.FC<Props> = ({ simulation }) => {
 
       <div className="flex gap-3">
         <button
-          onClick={() => setShowPreview(true)}
-          className="flex items-center gap-2 px-5 py-2.5 text-white rounded-xl text-sm font-semibold hover:opacity-90"
-          style={{ background: '#CC0000' }}
+          onClick={async () => {
+            await handleGenerateDocument('ba-split');
+            setShowPreview(true);
+          }}
+          disabled={generatingDoc}
+          className="flex items-center gap-2 px-5 py-2.5 text-white rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-60"
+          style={{ background: '#e21e26' }}
         >
-          <FileText size={15} /> Preview Dokumen
+          <FileText size={15} /> {generatingDoc ? 'Membuat Dokumen...' : 'Preview Dokumen'}
         </button>
         <button
           onClick={handlePrint}
@@ -187,19 +214,18 @@ export const DocumentsTab: React.FC<Props> = ({ simulation }) => {
       </div>
 
       {/* Document preview modal */}
-      {showPreview && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+      <Dialog open={showPreview} onOpenChange={setShowPreview}>
+          <DialogContent showClose={false} aria-describedby={undefined} className="ba-print-shell ba-print-paper block max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-0 sm:max-w-3xl">
             {/* Modal header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 sticky top-0 bg-white">
+            <div className="no-print flex items-center justify-between px-6 py-4 border-b border-slate-100 sticky top-0 bg-white">
               <div className="flex items-center gap-2">
-                <div className="text-sm font-semibold text-slate-700">Preview Dokumen — {simulation.sim_code}</div>
+                <DialogTitle className="text-sm font-semibold text-slate-700">Pratinjau dokumen · {simulation.sim_code}</DialogTitle>
                 <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">✓ Disetujui</span>
               </div>
               <div className="flex gap-2">
                 <button onClick={handlePrint}
                   className="flex items-center gap-1.5 px-3 py-1.5 text-white rounded-lg text-xs font-semibold hover:opacity-90"
-                  style={{ background: '#CC0000' }}>
+                  style={{ background: '#e21e26' }}>
                   <Printer size={12} /> Cetak/PDF
                 </button>
                 <button onClick={() => setShowPreview(false)}
@@ -210,27 +236,27 @@ export const DocumentsTab: React.FC<Props> = ({ simulation }) => {
             </div>
 
             {/* Document content */}
-            <div id="pdf-content" className="p-8 font-serif text-slate-800 text-sm leading-relaxed">
+            <div id="pdf-content" className="ba-document p-6 sm:p-10">
               {/* Letterhead */}
               <div className="flex items-start justify-between mb-8 pb-6 border-b-2 border-red-600">
                 <div>
-                  <div className="text-2xl font-black tracking-widest" style={{ color: '#CC0000' }}>TELKOM</div>
+                  <img src="/brand/telkom-horizontal.png" alt="Telkom Indonesia" style={{ width: 180, marginBottom: 16 }} />
                   <div className="text-xs text-slate-500 tracking-wider">PT TELKOM INDONESIA (PERSERO) TBK</div>
                   <div className="text-xs text-slate-500">Witel Sulawesi Bagian Selatan</div>
                   <div className="text-xs text-slate-400">Jl. AP. Pettarani No.2, Makassar 90231</div>
-                  <div className="text-xs text-slate-400">Telp: (0411) 123456 | witel.sulbagsel@telkom.co.id</div>
+
                 </div>
-                <QRCodeMock value={verifyCode} />
+                <span className="ba-sample-label">CONTOH DOKUMEN<br />Tanda tangan ilustratif</span>
               </div>
 
               {/* Doc info */}
               <div className="mb-6">
                 <div className="text-center">
                   <div className="text-lg font-bold text-slate-800 uppercase mb-1">
-                    DOKUMEN PENAWARAN LAYANAN ENTERPRISE
+                    BERITA ACARA<br />PEMBAGIAN PENDAPATAN LAYANAN
                   </div>
                   <div className="text-sm text-slate-500">
-                    Nomor: {budget.nomor_pengajuan || `TN/DOC/${simulation.sim_code}/2026`}
+                    Nomor: {budget.nomor_pengajuan || `BA/RS/${simulation.sim_code}/2026`}
                   </div>
                   <div className="text-xs text-slate-400 mt-0.5">Tanggal Dokumen: {docDate}</div>
                   <div className="text-xs text-slate-400 mt-0.5">Kode Simulasi: {simulation.sim_code}</div>
@@ -240,9 +266,10 @@ export const DocumentsTab: React.FC<Props> = ({ simulation }) => {
                 </div>
               </div>
 
+              <p className="ba-intro">Pada tanggal {docDate}, telah disusun berita acara pembagian pendapatan atas layanan untuk <strong>{budget.nama_pelanggan}</strong>, berdasarkan hasil simulasi <strong>{simulation.sim_code}</strong> yang telah ditinjau oleh Tim Legal pada {approvedDate}. Rincian layanan dan alokasi pendapatan dicantumkan sebagai berikut.</p>
               {/* Customer info */}
               <div className="mb-5 bg-slate-50 rounded-lg p-4">
-                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Data Pelanggan</div>
+                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">01 · Identitas Pengajuan</div>
                 <table className="w-full text-xs">
                   <tbody>
                     {[
@@ -265,7 +292,7 @@ export const DocumentsTab: React.FC<Props> = ({ simulation }) => {
 
               {/* Service parameters */}
               <div className="mb-5">
-                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Parameter Layanan</div>
+                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">02 · Rincian Layanan dan Nilai Kontrak</div>
                 <table className="w-full text-xs border border-slate-200 rounded-lg overflow-hidden">
                   <thead>
                     <tr className="bg-slate-100">
@@ -279,7 +306,7 @@ export const DocumentsTab: React.FC<Props> = ({ simulation }) => {
                   <tbody>
                     {params.map((p, i) => {
                       const product = products.find(pr => pr.id === p.product_id);
-                      const tarif = product ? calculateTariff(product.base_price, p.bandwidth, p.durasi_kontrak, p.sla) : 0;
+                      const tarif = product ? calculateTariff(product.base_price, p.bandwidth, p.durasi_kontrak, p.sla, p.custom_price, p.discount_percent) : 0;
                       return (
                         <tr key={p.id} className={i % 2 === 0 ? '' : 'bg-slate-50'}>
                           <td className="px-3 py-2">{product?.product_name ?? '-'}</td>
@@ -292,7 +319,7 @@ export const DocumentsTab: React.FC<Props> = ({ simulation }) => {
                     })}
                     <tr className="bg-slate-100 font-bold">
                       <td colSpan={4} className="px-3 py-2 text-right">Total Nilai Kontrak</td>
-                      <td className="px-3 py-2 text-right" style={{ color: '#CC0000' }}>
+                      <td className="px-3 py-2 text-right" style={{ color: '#e21e26' }}>
                         {formatCurrency(rs.total_contract)}
                       </td>
                     </tr>
@@ -302,7 +329,7 @@ export const DocumentsTab: React.FC<Props> = ({ simulation }) => {
 
               {/* Revenue splitting */}
               <div className="mb-5">
-                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Berita Acara Revenue Splitting</div>
+                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">03 · Pembagian Pendapatan</div>
                 <table className="w-full text-xs border border-slate-200 rounded-lg overflow-hidden">
                   <thead>
                     <tr className="bg-slate-100">
@@ -327,30 +354,32 @@ export const DocumentsTab: React.FC<Props> = ({ simulation }) => {
                     <tr className="bg-slate-100 font-bold">
                       <td className="px-3 py-2">Total</td>
                       <td className="px-3 py-2 text-center">100%</td>
-                      <td className="px-3 py-2 text-right" style={{ color: '#CC0000' }}>{formatCurrency(rs.total_contract)}</td>
+                      <td className="px-3 py-2 text-right" style={{ color: '#e21e26' }}>{formatCurrency(rs.total_contract)}</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
 
+              <p className="ba-intro">Demikian berita acara ini disusun sebagai dasar pemeriksaan dan persetujuan pembagian pendapatan sesuai rincian di atas. Dokumen contoh ini belum merupakan pengesahan oleh Manajer Witel.</p>
               {/* Signatures */}
-              <div className="mt-8 pt-6 border-t border-slate-200">
+              <div className="ba-signatures mt-8 pt-6 border-t border-slate-200">
                 <div className="grid grid-cols-3 gap-6 text-center text-xs">
                   {[
                     { label: 'Dibuat oleh', role: 'Account Sales', name: simulation.sales_name, signed: true },
-                    { label: 'Diperiksa oleh', role: 'Tim Legal', name: simulation.legal_review?.reviewer_name || '_______________', signed: !!simulation.legal_review?.reviewer_name },
-                    { label: 'Disetujui oleh', role: 'Manajer Witel', name: '_______________', signed: simulation.status === 'Final' },
+                    { label: 'Diperiksa oleh', role: 'Tim Legal', name: simulation.legal_review?.reviewer_name || '_______________', signed: true },
+                    { label: 'Disetujui oleh', role: 'Manajer Witel', name: '_______________', signed: false },
                   ].map(sig => (
                     <div key={sig.label}>
                       <div className="text-slate-500 mb-1">{sig.label}</div>
                       <div className="h-16 border-b border-slate-300 flex items-center justify-center">
                         {sig.signed && (
-                          <div className="text-green-500 text-lg italic font-light" style={{ fontFamily: 'cursive' }}>
-                            ✓ {sig.name.split(' ')[0]}
+                          <div className="text-slate-700 text-lg italic font-light" style={{ fontFamily: 'cursive' }}>
+                            Paraf contoh
                           </div>
                         )}
                       </div>
                       <div className="mt-2">
+                        {sig.signed && <div className="ba-signature-note">CONTOH · BUKAN TTD SAH</div>}
                         <div className="font-semibold text-slate-700">{sig.name}</div>
                         <div className="text-slate-500">{sig.role}</div>
                       </div>
@@ -361,20 +390,32 @@ export const DocumentsTab: React.FC<Props> = ({ simulation }) => {
 
               {/* Footer */}
               <div className="mt-6 pt-4 border-t border-slate-100 text-center text-[10px] text-slate-400">
-                <div>Kode Verifikasi: <span className="font-mono font-bold text-slate-600">{verifyCode}</span></div>
-                <div className="mt-0.5">Dokumen ini digenerate secara otomatis oleh Sistem Pre-Sales DSS Telkom Witel Sulbagsel</div>
+                <div>Referensi Dokumen: <span className="font-mono font-bold text-slate-600">{verifyCode}</span></div>
+                <div className="mt-0.5">Dokumen ini disusun melalui SIMTARA Telkom Witel Sulbagsel. Tanda tangan contoh bukan bukti persetujuan.</div>
                 <div>© 2026 PT Telkom Indonesia (Persero) Tbk — Dokumen Bersifat Rahasia</div>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          </DialogContent>
+      </Dialog>
 
       {/* Print styles */}
       <style>{`
+        .ba-document { font-family: Arial, sans-serif; font-size: 12px; line-height: 1.65; color: #222; }
+        .ba-document table { border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
+        .ba-document th { color: #222; font-weight: 700; }
+        .ba-intro { margin: 20px 0; text-align: justify; }
+        .ba-sample-label { font-size: 10px; line-height: 1.6; color: #555; border: 1px solid #ccc; padding: 8px 12px; }
+        .ba-signature-note { font: 8px Arial, sans-serif; color: #777; margin-bottom: 6px; }
+        .ba-signatures { break-inside: avoid; }
+        @page { size: A4; margin: 16mm; }
         @media print {
-          body > *:not(#print-root) { display: none !important; }
-          #pdf-content { display: block !important; }
+          body > *:not(.ba-print-shell) { display: none !important; }
+          body > .ba-print-shell { display: block !important; position: static !important; transform: none !important; translate: none !important; width: 100% !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; background: white !important; overflow: visible !important; }
+          .ba-print-paper { max-height: none !important; max-width: none !important; overflow: visible !important; border-radius: 0 !important; }
+          .no-print { display: none !important; }
+          #pdf-content { display: block !important; padding: 0 !important; font-family: Arial, sans-serif !important; }
+          .ba-document thead { display: table-header-group; }
+          .ba-document tr { break-inside: avoid; }
         }
       `}</style>
     </div>

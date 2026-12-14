@@ -1,2 +1,9 @@
 node_modules
 .vercel
+dist/
+.DS_Store
+.env
+.env.*
+!.env.example
+/backend/prisma/*.db
+/backend/prisma/*.db-*

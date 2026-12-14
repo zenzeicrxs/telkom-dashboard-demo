@@ -1,3 +1,4 @@
+import { ConfirmationDialog } from '../ConfirmationDialog';
 import React, { useState } from 'react';
 import { CheckCircle, XCircle, Clock, MessageSquare, Send, AlertTriangle, Shield } from 'lucide-react';
 import { Simulation, formatCurrency } from '../../data/mockData';
@@ -10,12 +11,15 @@ export const LegalReviewTab: React.FC<Props> = ({ simulation }) => {
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const [revisionOpen, setRevisionOpen] = useState(false);
+  const [error, setError] = useState('');
+  const revisionInput = React.useRef<HTMLTextAreaElement>(null);
   const isLegal = currentUser?.role === 'legal';
   const isSales = currentUser?.role === 'sales';
   const review = simulation.legal_review;
 
   const canSendToLegal = isSales &&
-    (simulation.status === 'Draft' || simulation.status === 'Revisi') &&
+    (simulation.status === 'Draft' || simulation.status === 'Simulated' || simulation.status === 'Revisi') &&
     simulation.service_parameters.length > 0 &&
     simulation.budget_input !== undefined &&
     simulation.revenue_splitting !== undefined;
@@ -23,44 +27,46 @@ export const LegalReviewTab: React.FC<Props> = ({ simulation }) => {
   const canReview = isLegal && simulation.status === 'Menunggu Legal';
   const canFinalize = isSales && simulation.status === 'Disetujui';
 
+  const perform = async (operation: () => Promise<void>) => {
+    if (submitting) return;
+    setError('');
+    setSubmitting(true);
+    try {
+      await operation();
+    } catch {
+      setError('Perubahan gagal disimpan. Periksa koneksi Anda lalu coba lagi.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleDecision = (decision: 'disetujui' | 'ditolak') => {
-    if (!notes.trim() && decision === 'ditolak') {
-      alert('Catatan revisi wajib diisi saat menolak dokumen.');
+    if (decision === 'ditolak' && !notes.trim()) {
+      setError('Tuliskan bagian yang perlu diperbaiki oleh Sales.');
+      revisionInput.current?.focus();
       return;
     }
-    setSubmitting(true);
-    setTimeout(() => {
-      legalReview(simulation.id, notes, decision);
+    void perform(async () => {
+      await legalReview(simulation.id, notes.trim(), decision);
+      setRevisionOpen(false);
       setNotes('');
-      setSubmitting(false);
-    }, 800);
+    });
   };
 
-  const handleSendToLegal = () => {
-    setSubmitting(true);
-    setTimeout(() => {
-      sendToLegal(simulation.id);
-      setSubmitting(false);
-    }, 600);
-  };
-
-  const handleFinalize = () => {
-    setSubmitting(true);
-    setTimeout(() => {
-      finalizeSimulation(simulation.id);
-      setSubmitting(false);
-    }, 600);
-  };
+  const handleSendToLegal = () => perform(() => sendToLegal(simulation.id));
+  const handleFinalize = () => perform(() => finalizeSimulation(simulation.id));
 
   const statusInfo = {
     'Draft': { icon: <Clock size={16} />, text: 'Draft - Belum dikirim ke Legal', color: 'text-slate-500', bg: 'bg-slate-50' },
+    'Simulated': { icon: <CheckCircle size={16} />, text: 'Simulasi selesai dihitung - Belum dikirim ke Legal', color: 'text-sky-600', bg: 'bg-sky-50' },
     'Menunggu Legal': { icon: <Clock size={16} />, text: 'Sedang menunggu review tim Legal', color: 'text-amber-600', bg: 'bg-amber-50' },
     'Revisi': { icon: <AlertTriangle size={16} />, text: 'Dikembalikan untuk revisi', color: 'text-orange-600', bg: 'bg-orange-50' },
     'Disetujui': { icon: <CheckCircle size={16} />, text: 'Disetujui oleh Tim Legal', color: 'text-green-600', bg: 'bg-green-50' },
     'Final': { icon: <Shield size={16} />, text: 'Dokumen telah difinalisasi', color: 'text-blue-600', bg: 'bg-blue-50' },
+    'Dibatalkan': { icon: <XCircle size={16} />, text: 'Simulasi dibatalkan', color: 'text-slate-500', bg: 'bg-slate-50' },
   };
 
-  const st = statusInfo[simulation.status];
+  const st = statusInfo[simulation.status] ?? statusInfo.Draft;
 
   return (
     <div className="space-y-6">
@@ -92,7 +98,7 @@ export const LegalReviewTab: React.FC<Props> = ({ simulation }) => {
                 <div className={`flex flex-col items-center shrink-0 ${isActive ? 'opacity-100' : 'opacity-30'}`}>
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${
                     isCurrent ? 'text-white' : isActive ? 'text-white' : 'bg-slate-200 text-slate-400'
-                  }`} style={isActive ? { background: '#CC0000' } : {}}>
+                  }`} style={isActive ? { background: '#e21e26' } : {}}>
                     {i + 1}
                   </div>
                   <div className={`text-[10px] mt-1 text-center w-16 ${isActive ? 'text-slate-600 font-medium' : 'text-slate-400'}`}>
@@ -100,7 +106,7 @@ export const LegalReviewTab: React.FC<Props> = ({ simulation }) => {
                   </div>
                 </div>
                 {i < 4 && <div className={`h-0.5 flex-1 min-w-4 rounded ${isActive ? '' : 'bg-slate-200'}`}
-                  style={isActive ? { background: '#CC0000' } : {}} />}
+                  style={isActive ? { background: '#e21e26' } : {}} />}
               </React.Fragment>
             );
           })}
@@ -160,6 +166,19 @@ export const LegalReviewTab: React.FC<Props> = ({ simulation }) => {
         </div>
       )}
 
+      {error && !revisionOpen && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {revisionOpen && (
+        <ConfirmationDialog title="Kembalikan simulasi untuk revisi?" description={`Sales akan menerima catatan Anda untuk memperbaiki simulasi ${simulation.sim_code}.`}
+          action="Kirim permintaan revisi" busy={submitting} onCancel={() => { setRevisionOpen(false); setError(''); }} onConfirm={() => handleDecision('ditolak')}>
+          <div>
+            <label htmlFor="revision-note" className="mb-2 block text-sm font-medium">Catatan revisi (wajib)</label>
+            <textarea id="revision-note" ref={revisionInput} disabled={submitting} rows={4} value={notes}
+              onChange={e => { setNotes(e.target.value); setError(''); }}
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+            {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
+          </div>
+        </ConfirmationDialog>
+      )}
       {/* Sales actions */}
       {isSales && (
         <div className="bg-white rounded-xl border border-slate-100 p-5">
@@ -185,7 +204,7 @@ export const LegalReviewTab: React.FC<Props> = ({ simulation }) => {
                 onClick={handleSendToLegal}
                 disabled={submitting}
                 className="flex items-center gap-2 px-5 py-2.5 text-white rounded-xl text-sm font-semibold disabled:opacity-60 hover:opacity-90"
-                style={{ background: '#1E3A5F' }}
+                style={{ background: '#3d3d3d' }}
               >
                 <Send size={15} />
                 {submitting ? 'Mengirim...' : 'Kirim ke Tim Legal'}
@@ -236,7 +255,7 @@ export const LegalReviewTab: React.FC<Props> = ({ simulation }) => {
           </h4>
           <div className="mb-4">
             <label className="block text-xs font-medium text-slate-600 mb-1.5">
-              Catatan Review <span className="text-red-500">*</span>
+              Catatan review
             </label>
             <textarea
               value={notes}
@@ -257,7 +276,7 @@ export const LegalReviewTab: React.FC<Props> = ({ simulation }) => {
               {submitting ? 'Memproses...' : 'Setujui Dokumen'}
             </button>
             <button
-              onClick={() => handleDecision('ditolak')}
+              onClick={() => { setError(''); setRevisionOpen(true); }}
               disabled={submitting}
               className="flex items-center gap-2 px-5 py-2.5 text-white rounded-xl text-sm font-semibold disabled:opacity-60 hover:opacity-90 bg-red-600"
             >
@@ -265,7 +284,7 @@ export const LegalReviewTab: React.FC<Props> = ({ simulation }) => {
               {submitting ? 'Memproses...' : 'Tolak & Revisi'}
             </button>
           </div>
-          <p className="text-xs text-slate-400 mt-2">* Catatan wajib diisi saat menolak dokumen</p>
+          <p className="text-xs text-slate-400 mt-2">Catatan wajib diisi saat menolak dokumen</p>
         </div>
       )}
     </div>

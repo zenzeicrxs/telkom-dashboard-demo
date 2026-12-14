@@ -1,61 +1,61 @@
+import { SimtaraBrand, TelkomBrand } from '../components/TelkomBrand';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useApp } from '../context/AppContext';
 import { Eye, EyeOff, Lock, User, AlertCircle } from 'lucide-react';
+import { useApp } from '../context/AppContext';
 
 export const LoginPage: React.FC = () => {
-  const { login } = useApp();
   const navigate = useNavigate();
+  const { login } = useApp();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
-    setTimeout(() => {
-      const success = login(username, password);
-      if (success) {
-        const role = username === 'legal01' ? 'legal' : 'sales';
-        navigate(role === 'legal' ? '/legal' : '/dashboard', { replace: true });
-      } else {
+
+    try {
+      const ok = await login(username, password);
+      if (!ok) {
         setError('Username atau password salah. Silakan coba kembali.');
+        return;
       }
+
+      const raw = localStorage.getItem('telkom_presales_user');
+      const storedUser = raw ? JSON.parse(raw) : null;
+      const role = String(storedUser?.role ?? 'sales').toLowerCase();
+      const route = role === 'legal' ? '/legal' : role === 'admin' ? '/admin' : '/dashboard';
+      navigate(route, { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Username atau password salah. Silakan coba kembali.');
+    } finally {
       setLoading(false);
-    }, 600);
+    }
   };
 
-  const fillDemo = (role: 'sales' | 'legal') => {
-    setUsername(role === 'sales' ? 'sales01' : 'legal01');
+  const fillDemo = (role: 'sales' | 'legal' | 'admin') => {
+    setUsername(role === 'sales' ? 'sales01' : role === 'legal' ? 'legal01' : 'admin01');
     setPassword('Password123');
     setError('');
   };
 
   return (
-    <div className="min-h-screen flex" style={{ background: 'linear-gradient(135deg, #1E3A5F 0%, #0f2440 50%, #1a1a2e 100%)' }}>
+    <div className="telkom-login min-h-screen flex">
       {/* Left branding panel */}
-      <div className="hidden lg:flex flex-col justify-between w-1/2 p-12">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ background: '#CC0000' }}>
-            <span className="text-white text-xl font-black">T</span>
-          </div>
-          <div>
-            <div className="text-white text-2xl font-black tracking-wider">TELKOM</div>
-            <div className="text-blue-300 text-xs tracking-widest">INDONESIA</div>
-          </div>
-        </div>
+      <div className="telkom-login-panel hidden lg:flex flex-col justify-between w-1/2 p-12">
+        <div className="space-y-5"><TelkomBrand /><SimtaraBrand className="w-[240px]" /></div>
 
         <div>
           <h1 className="text-4xl font-bold text-white leading-tight mb-6">
-            Sistem Simulasi Tarif<br />
-            <span style={{ color: '#FF6B6B' }}>& Revenue Splitting</span><br />
-            Otomatis
+            Dari simulasi tarif<br />
+            <span style={{ color: '#e21e26' }}>ke penawaran tepat.</span>
           </h1>
           <p className="text-white/60 text-base leading-relaxed max-w-md">
-            Platform Decision Support System terintegrasi untuk proses pre-sales layanan enterprise
+            SIMTARA membantu proses simulasi tarif, pembagian pendapatan, dan persetujuan layanan enterprise
             pada <strong className="text-white/80">Telkom Witel Sulawesi Bagian Selatan</strong>.
           </p>
           <div className="grid grid-cols-2 gap-4 mt-8">
@@ -81,20 +81,14 @@ export const LoginPage: React.FC = () => {
       {/* Right login form */}
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="w-full max-w-md">
-          <div className="bg-white rounded-2xl shadow-2xl p-8">
+          <div className="bg-white p-6 sm:p-8">
             {/* Mobile logo */}
             <div className="lg:hidden flex items-center gap-2 mb-6 justify-center">
-              <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ background: '#CC0000' }}>
-                <span className="text-white font-black">T</span>
-              </div>
-              <div>
-                <div className="text-slate-800 text-lg font-black">TELKOM</div>
-                <div className="text-slate-400 text-[10px] tracking-widest">WITEL SULBAGSEL</div>
-              </div>
+              <div className="flex flex-col items-center gap-3"><SimtaraBrand className="w-[210px]" /><TelkomBrand /></div>
             </div>
 
             <h2 className="text-2xl font-bold text-slate-800 mb-1">Masuk ke Sistem</h2>
-            <p className="text-slate-500 text-sm mb-6">Pre-Sales DSS · Witel Sulbagsel</p>
+            <p className="text-slate-500 text-sm mb-6">SIMTARA · Telkom Witel Sulbagsel</p>
 
             {error && (
               <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 mb-4 text-sm">
@@ -142,7 +136,7 @@ export const LoginPage: React.FC = () => {
                 type="submit"
                 disabled={loading}
                 className="w-full py-3 rounded-lg text-white font-semibold text-sm transition-all disabled:opacity-60"
-                style={{ background: loading ? '#999' : '#CC0000' }}
+                style={{ background: loading ? '#999' : '#e21e26' }}
               >
                 {loading ? 'Memverifikasi...' : 'Masuk ke Sistem'}
               </button>
@@ -151,14 +145,18 @@ export const LoginPage: React.FC = () => {
             {/* Quick login buttons */}
             <div className="mt-6 pt-5 border-t border-slate-100">
               <p className="text-xs text-slate-400 mb-3 text-center">Demo — Login Cepat</p>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 <button onClick={() => fillDemo('sales')}
                   className="px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-600 hover:bg-slate-50 font-medium">
-                  🎯 Sales (sales01)
+                  Sales
                 </button>
                 <button onClick={() => fillDemo('legal')}
                   className="px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-600 hover:bg-slate-50 font-medium">
-                  ⚖️ Legal (legal01)
+                  Legal
+                </button>
+                <button onClick={() => fillDemo('admin')}
+                  className="px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-600 hover:bg-slate-50 font-medium">
+                  Admin
                 </button>
               </div>
               <p className="text-[11px] text-slate-400 text-center mt-2">Password: Password123</p>

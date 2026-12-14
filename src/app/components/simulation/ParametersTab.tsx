@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { Plus, Trash2, Play, Package, Zap, Tag, DollarSign, ChevronDown, ChevronUp } from 'lucide-react';
 import {
   Simulation, ServiceParameter,
@@ -19,7 +20,8 @@ const defaultParam = {
 };
 
 export const ParametersTab: React.FC<Props> = ({ simulation, canEdit, onParamChange, onSimRun }) => {
-  const { addServiceParameter, removeServiceParameter, runSimulation, products } = useApp();
+  const { addServiceParameter, removeServiceParameter, runSimulation, persistSimulation, products } = useApp();
+  const navigate = useNavigate();
   const [form, setForm] = useState({ ...defaultParam });
   const [showForm, setShowForm] = useState(false);
   const [simulating, setSimulating] = useState(false);
@@ -28,6 +30,7 @@ export const ParametersTab: React.FC<Props> = ({ simulation, canEdit, onParamCha
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDiscount, setEditDiscount] = useState<string>('');
   const [editCustomPrice, setEditCustomPrice] = useState<string>('');
+  const [formError, setFormError] = useState('');
 
   const selectedProduct = products.find(p => p.id === form.product_id);
   const effectiveBasePrice = getEffectivePrice(
@@ -40,7 +43,27 @@ export const ParametersTab: React.FC<Props> = ({ simulation, canEdit, onParamCha
     : 0;
 
   const handleAdd = () => {
-    if (!form.product_id) return;
+    if (!form.product_id) {
+      setFormError('Pilih produk layanan terlebih dahulu.');
+      return;
+    }
+    if (!Number.isFinite(form.bandwidth) || form.bandwidth < 1 || form.bandwidth > 100000) {
+      setFormError('Bandwidth harus di antara 1 hingga 100.000 Mbps.');
+      return;
+    }
+    if (!Number.isFinite(form.durasi_kontrak) || form.durasi_kontrak < 1) {
+      setFormError('Durasi kontrak harus lebih besar dari 0 bulan.');
+      return;
+    }
+    if (form.custom_price !== undefined && (!Number.isFinite(form.custom_price) || form.custom_price <= 0)) {
+      setFormError('Harga negosiasi harus lebih besar dari Rp 0.');
+      return;
+    }
+    if (form.discount_percent !== undefined && (form.discount_percent < 0 || form.discount_percent > 100)) {
+      setFormError('Diskon harus berada pada rentang 0–100%.');
+      return;
+    }
+    setFormError('');
     addServiceParameter(simulation.id, {
       product_id: form.product_id,
       bandwidth: form.bandwidth,
@@ -56,15 +79,17 @@ export const ParametersTab: React.FC<Props> = ({ simulation, canEdit, onParamCha
     onParamChange?.();
   };
 
-  const handleRunSimulation = () => {
+  const handleRunSimulation = async () => {
     setSimulating(true);
+    try {
     runSimulation(simulation.id);
-    setTimeout(() => {
-      setSimulating(false);
+    const savedId = await persistSimulation(simulation.id);
+    if (savedId !== simulation.id) navigate(`../${savedId}`, { relative: 'path', replace: true });
       setSimDone(true);
       onSimRun?.();
-      setTimeout(() => setSimDone(false), 4000);
-    }, 1200);
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'Draft gagal disimpan. Silakan coba kembali.');
+    } finally { setSimulating(false); }
   };
 
   const params = simulation.service_parameters;
@@ -99,7 +124,7 @@ export const ParametersTab: React.FC<Props> = ({ simulation, canEdit, onParamCha
             <button
               onClick={() => setShowForm(!showForm)}
               className="flex items-center gap-2 px-4 py-2.5 text-white rounded-xl text-sm font-semibold hover:opacity-90"
-              style={{ background: '#CC0000' }}
+              style={{ background: '#e21e26' }}
             >
               <Plus size={14} />
               Tambah Layanan
@@ -111,6 +136,12 @@ export const ParametersTab: React.FC<Props> = ({ simulation, canEdit, onParamCha
       {simDone && (
         <div className="bg-green-50 border border-green-200 rounded-xl p-3 text-sm text-green-700 font-medium flex items-center gap-2">
           <Zap size={15} /> Simulasi berhasil dijalankan! Lihat tab "Hasil Simulasi" untuk detail.
+        </div>
+      )}
+
+      {formError && (
+        <div role="alert" className="bg-red-50 border border-red-200 rounded-xl p-3 text-sm text-red-700 font-medium">
+          {formError}
         </div>
       )}
 
@@ -126,6 +157,7 @@ export const ParametersTab: React.FC<Props> = ({ simulation, canEdit, onParamCha
                 onChange={e => {
                   setForm(f => ({ ...f, product_id: e.target.value, custom_price: undefined, discount_percent: undefined }));
                   setShowPricingOptions(false);
+                  setFormError('');
                 }}
                 className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-400"
               >
@@ -142,7 +174,7 @@ export const ParametersTab: React.FC<Props> = ({ simulation, canEdit, onParamCha
               <label className="block text-xs font-medium text-slate-600 mb-1.5">Bandwidth (Mbps)</label>
               <input
                 type="number" min={1} value={form.bandwidth}
-                onChange={e => setForm(f => ({ ...f, bandwidth: Number(e.target.value) }))}
+                onChange={e => { setForm(f => ({ ...f, bandwidth: Number(e.target.value) })); setFormError(''); }}
                 className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-400"
               />
             </div>
@@ -249,10 +281,10 @@ export const ParametersTab: React.FC<Props> = ({ simulation, canEdit, onParamCha
                           max={100}
                           step={0.5}
                           value={form.discount_percent ?? ''}
-                          onChange={e => setForm(f => ({
+                          onChange={e => { setForm(f => ({
                             ...f,
                             discount_percent: e.target.value === '' ? undefined : Math.min(100, Number(e.target.value))
-                          }))}
+                          })); setFormError(''); }}
                           placeholder="0"
                           className="w-full pl-3 pr-10 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white"
                         />
@@ -312,7 +344,7 @@ export const ParametersTab: React.FC<Props> = ({ simulation, canEdit, onParamCha
               onClick={handleAdd}
               disabled={!form.product_id}
               className="flex items-center gap-2 px-4 py-2 text-white rounded-lg text-sm font-semibold disabled:opacity-40 hover:opacity-90"
-              style={{ background: '#CC0000' }}
+              style={{ background: '#e21e26' }}
             >
               <Plus size={14} /> Tambahkan ke Simulasi
             </button>
@@ -409,7 +441,7 @@ export const ParametersTab: React.FC<Props> = ({ simulation, canEdit, onParamCha
                 <td colSpan={5} className="px-4 py-3 text-right text-sm font-semibold text-slate-600">
                   Total Estimasi:
                 </td>
-                <td className="px-4 py-3 text-right text-sm font-bold" style={{ color: '#CC0000' }}>
+                <td className="px-4 py-3 text-right text-sm font-bold" style={{ color: '#e21e26' }}>
                   {formatCurrency(totalEstimate)}
                 </td>
                 {canEdit && <td />}

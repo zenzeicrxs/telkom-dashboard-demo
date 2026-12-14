@@ -2,8 +2,20 @@
 // TYPES & INTERFACES
 // ============================================================
 
-export type SimulationStatus = 'Draft' | 'Menunggu Legal' | 'Revisi' | 'Disetujui' | 'Final' | 'Dibatalkan';
-export type UserRole = 'sales' | 'legal';
+export type SimulationStatus =
+  | 'Draft'
+  | 'Simulated'
+  | 'Submitted'
+  | 'Menunggu Legal'
+  | 'Under Review'
+  | 'Revisi'
+  | 'Revision Required'
+  | 'Disetujui'
+  | 'Approved'
+  | 'Final'
+  | 'Completed'
+  | 'Dibatalkan';
+export type UserRole = 'sales' | 'legal' | 'admin';
 
 export interface User {
   id: string;
@@ -83,6 +95,18 @@ export interface Simulation {
   cancelled_notes?: string;  // Catatan ketika simulasi dibatalkan
 }
 
+export interface AuditLog {
+  id: string;
+  actor_id: string;
+  actor_name: string;
+  actor_role: UserRole;
+  action: string;
+  entity_type: 'simulation' | 'customer' | 'service' | 'user' | 'document';
+  entity_id?: string;
+  details: string;
+  created_at: string;
+}
+
 // ============================================================
 // CONSTANTS
 // ============================================================
@@ -108,10 +132,16 @@ export const SEKTOR_OPTIONS = [
 
 export const STATUS_COLORS: Record<SimulationStatus, string> = {
   'Draft': 'bg-gray-100 text-gray-700',
+  'Simulated': 'bg-sky-100 text-sky-700',
+  'Submitted': 'bg-violet-100 text-violet-700',
   'Menunggu Legal': 'bg-amber-100 text-amber-700',
+  'Under Review': 'bg-amber-100 text-amber-700',
   'Revisi': 'bg-orange-100 text-orange-700',
+  'Revision Required': 'bg-orange-100 text-orange-700',
   'Disetujui': 'bg-green-100 text-green-700',
+  'Approved': 'bg-emerald-100 text-emerald-700',
   'Final': 'bg-blue-100 text-blue-700',
+  'Completed': 'bg-indigo-100 text-indigo-700',
   'Dibatalkan': 'bg-slate-100 text-slate-500',
 };
 
@@ -182,6 +212,15 @@ export const DUMMY_USERS: User[] = [
     name: 'Siti Rahmawati',
     unit: 'Tim Legal & Compliance Witel Sulbagsel',
     email: 'siti.rahmawati@telkom.co.id',
+  },
+  {
+    id: 'user-003',
+    username: 'admin01',
+    password: 'Password123',
+    role: 'admin',
+    name: 'Admin Telkom DSS',
+    unit: 'Administrasi Sistem & Master Data',
+    email: 'admin.dss@telkom.co.id',
   },
 ];
 

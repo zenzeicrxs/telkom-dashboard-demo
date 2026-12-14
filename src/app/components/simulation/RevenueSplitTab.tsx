@@ -6,8 +6,8 @@ import { Simulation, formatCurrency, REVENUE_SPLIT } from '../../data/mockData';
 interface Props { simulation: Simulation; }
 
 const UNITS = [
-  { key: 'witel', label: 'Witel Sulbagsel', pct: 40, color: '#CC0000', desc: 'Unit wilayah operasional' },
-  { key: 'regional', label: 'Regional Sulawesi', pct: 20, color: '#1E3A5F', desc: 'Kantor regional' },
+  { key: 'witel', label: 'Witel Sulbagsel', pct: 40, color: '#e21e26', desc: 'Unit wilayah operasional' },
+  { key: 'regional', label: 'Regional Sulawesi', pct: 20, color: '#3d3d3d', desc: 'Kantor regional' },
   { key: 'dws', label: 'DWS (Divisi Wholesale)', pct: 25, color: '#D97706', desc: 'Divisi Wholesale & Solution' },
   { key: 'hq', label: 'Divisi HQ Telkom', pct: 15, color: '#16A34A', desc: 'Kantor pusat Telkom' },
 ];
@@ -163,7 +163,7 @@ export const RevenueSplitTab: React.FC<Props> = ({ simulation }) => {
             <tr className="bg-slate-50 border-t border-slate-200">
               <td className="px-4 py-3 font-semibold text-slate-700">Total</td>
               <td className="px-4 py-3 text-center font-bold text-slate-700">100%</td>
-              <td className="px-4 py-3 text-right font-bold text-lg" style={{ color: '#CC0000' }}>
+              <td className="px-4 py-3 text-right font-bold text-lg" style={{ color: '#e21e26' }}>
                 {formatCurrency(rs.total_contract)}
               </td>
             </tr>

@@ -1,3 +1,5 @@
+import { ConfirmationDialog } from '../components/ConfirmationDialog';
+import { Dialog, DialogContent, DialogTitle } from '../components/ui/dialog';
 import React, { useState } from 'react';
 import { Package, Search, Plus, Edit3, Trash2, X, Save, AlertTriangle, Check } from 'lucide-react';
 import { Product } from '../data/mockData';
@@ -83,21 +85,18 @@ const ProductFormModal: React.FC<ProductFormModalProps> = ({ mode, initial, exis
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl my-4">
+    <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+      <DialogContent aria-describedby={undefined} className="block max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-0">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-red-50 flex items-center justify-center">
-              <Package size={16} style={{ color: '#CC0000' }} />
+              <Package size={16} style={{ color: '#e21e26' }} />
             </div>
-            <h2 className="text-base font-bold text-slate-800">
+            <DialogTitle className="text-base font-bold text-slate-800">
               {mode === 'add' ? 'Tambah Produk Baru' : 'Edit Produk'}
-            </h2>
+            </DialogTitle>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400">
-            <X size={18} />
-          </button>
         </div>
 
         {/* Form */}
@@ -192,7 +191,7 @@ const ProductFormModal: React.FC<ProductFormModalProps> = ({ mode, initial, exis
           <button
             onClick={handleSubmit}
             className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 text-white rounded-xl text-sm font-semibold hover:opacity-90"
-            style={{ background: '#CC0000' }}
+            style={{ background: '#e21e26' }}
           >
             <Save size={14} />
             {mode === 'add' ? 'Tambah Produk' : 'Simpan Perubahan'}
@@ -204,8 +203,8 @@ const ProductFormModal: React.FC<ProductFormModalProps> = ({ mode, initial, exis
             Batal
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 };
 
@@ -217,40 +216,10 @@ interface DeleteConfirmProps {
 }
 
 const DeleteConfirmModal: React.FC<DeleteConfirmProps> = ({ product, inUse, onConfirm, onClose }) => (
-  <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-    <div className="bg-white rounded-2xl max-w-sm w-full shadow-2xl p-6">
-      <div className="flex items-start gap-4 mb-5">
-        <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center shrink-0">
-          <AlertTriangle size={22} className="text-red-600" />
-        </div>
-        <div>
-          <h3 className="text-base font-bold text-slate-800 mb-1">Hapus Produk?</h3>
-          <p className="text-sm text-slate-500 mb-2">
-            Anda akan menghapus produk <strong>{product.product_name}</strong>.
-          </p>
-          {inUse && (
-            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-700">
-              ⚠ Produk ini sedang digunakan dalam beberapa simulasi. Menghapus produk tidak akan menghapus parameter di simulasi yang sudah ada, namun nama produk tidak akan ditampilkan lagi.
-            </div>
-          )}
-        </div>
-      </div>
-      <div className="flex gap-3">
-        <button
-          onClick={onConfirm}
-          className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-red-600 text-white rounded-xl text-sm font-semibold hover:bg-red-700"
-        >
-          <Trash2 size={14} /> Ya, Hapus
-        </button>
-        <button
-          onClick={onClose}
-          className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-600 hover:bg-slate-50"
-        >
-          <X size={14} /> Batal
-        </button>
-      </div>
-    </div>
-  </div>
+  <ConfirmationDialog title="Hapus produk?" description={`Produk ${product.product_name} akan dihapus dari katalog.`}
+    action="Hapus produk" onConfirm={onConfirm} onCancel={onClose}>
+    {inUse && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Produk ini digunakan dalam simulasi. Parameter yang tersimpan tetap tersedia, tetapi nama produk akan hilang dari tampilan.</p>}
+  </ConfirmationDialog>
 );
 
 export const ProductsPage: React.FC = () => {
@@ -313,7 +282,7 @@ export const ProductsPage: React.FC = () => {
           <button
             onClick={() => setShowAddModal(true)}
             className="flex items-center gap-2 px-4 py-2.5 text-white rounded-xl text-sm font-semibold hover:opacity-90"
-            style={{ background: '#CC0000' }}
+            style={{ background: '#e21e26' }}
           >
             <Plus size={16} /> Tambah Produk
           </button>
@@ -350,7 +319,7 @@ export const ProductsPage: React.FC = () => {
                 ? 'text-white'
                 : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
             }`}
-            style={activeCategory === cat ? { background: '#CC0000' } : {}}
+            style={activeCategory === cat ? { background: '#e21e26' } : {}}
           >
             {cat}
           </button>
@@ -363,7 +332,7 @@ export const ProductsPage: React.FC = () => {
           <div key={p.id} className="bg-white rounded-xl border border-slate-100 p-4 hover:shadow-md transition-shadow group">
             <div className="flex items-start justify-between mb-3">
               <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center">
-                <Package size={18} style={{ color: '#CC0000' }} />
+                <Package size={18} style={{ color: '#e21e26' }} />
               </div>
               <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium border ${
                 CATEGORY_COLORS[p.category] ?? 'bg-slate-100 text-slate-600 border-slate-100'
@@ -376,7 +345,7 @@ export const ProductsPage: React.FC = () => {
             <div className="pt-3 border-t border-slate-100 flex items-end justify-between">
               <div>
                 <div className="text-xs text-slate-400">Base Price</div>
-                <div className="text-sm font-bold" style={{ color: '#CC0000' }}>
+                <div className="text-sm font-bold" style={{ color: '#e21e26' }}>
                   Rp {new Intl.NumberFormat('id-ID').format(p.base_price)}
                 </div>
                 <div className="text-[10px] text-slate-400">per Mbps per bulan</div>

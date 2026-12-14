@@ -4,10 +4,10 @@ import { PlusCircle, Search, Filter, ArrowRight, FileText, ChevronUp, ChevronDow
 import { useApp } from '../context/AppContext';
 import { STATUS_COLORS, formatCurrency, SimulationStatus } from '../data/mockData';
 
-const STATUS_LIST: SimulationStatus[] = ['Draft', 'Menunggu Legal', 'Revisi', 'Disetujui', 'Final', 'Dibatalkan'];
+const STATUS_LIST: SimulationStatus[] = ['Draft', 'Simulated', 'Menunggu Legal', 'Revisi', 'Disetujui', 'Final', 'Dibatalkan'];
 
 export const SimulationListPage: React.FC = () => {
-  const { simulations, currentUser, createSimulation } = useApp();
+  const { simulations, currentUser } = useApp();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
@@ -16,13 +16,15 @@ export const SimulationListPage: React.FC = () => {
 
   const isLegal = currentUser?.role === 'legal';
 
-  // Legal tidak melihat Draft.
+  // Legal hanya melihat simulasi yang sudah dikirim atau pernah diproses Legal.
   // Sales: Draft hanya muncul jika sudah ada budget_input (sudah disimpan data pagu)
   const mySims = isLegal
-    ? simulations.filter(s => !['Draft'].includes(s.status))
+    ? simulations.filter(s =>
+        ['Menunggu Legal', 'Revisi', 'Disetujui', 'Final', 'Dibatalkan'].includes(s.status)
+      )
     : simulations.filter(s =>
         s.sales_id === currentUser?.id &&
-        (s.status !== 'Draft' || !!s.budget_input)
+        (s.status !== 'Draft' || !!s.revenue_splitting)
       );
 
   const filtered = mySims.filter(s => {
@@ -64,10 +66,7 @@ export const SimulationListPage: React.FC = () => {
     </span>
   );
 
-  const handleNew = () => {
-    const sim = createSimulation();
-    navigate(`/simulations/${sim.id}`);
-  };
+  const handleNew = () => navigate('/new-simulation');
 
   const unreadCount = isLegal ? mySims.filter(s => s.legal_unread).length : 0;
 
@@ -97,7 +96,7 @@ export const SimulationListPage: React.FC = () => {
           <button
             onClick={handleNew}
             className="flex items-center gap-2 px-4 py-2.5 text-white rounded-xl text-sm font-semibold hover:opacity-90"
-            style={{ background: '#CC0000' }}
+            style={{ background: '#e21e26' }}
           >
             <PlusCircle size={16} />
             Simulasi Baru
@@ -171,7 +170,7 @@ export const SimulationListPage: React.FC = () => {
                       <div className="flex items-center gap-2">
                         <div className="relative">
                           <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${isUnread ? 'bg-blue-100' : 'bg-red-50'}`}>
-                            <FileText size={12} style={{ color: isUnread ? '#2563EB' : '#CC0000' }} />
+                            <FileText size={12} style={{ color: isUnread ? '#2563EB' : '#e21e26' }} />
                           </div>
                           {isUnread && (
                             <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-blue-500 border-2 border-white" />

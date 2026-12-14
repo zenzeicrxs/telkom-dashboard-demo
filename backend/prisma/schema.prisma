@@ -1,0 +1,187 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SALES
+  LEGAL
+  ADMIN
+}
+
+enum SimulationStatus {
+  DRAFT
+  SIMULATED
+  SUBMITTED
+  MENUNGGU_LEGAL
+  UNDER_REVIEW
+  REVISI
+  REVISION_REQUIRED
+  DISETUJUI
+  APPROVED
+  FINAL
+  COMPLETED
+  DIBATALKAN
+}
+
+model User {
+  id        String    @id @default(uuid())
+  username  String    @unique
+  email     String    @unique
+  password  String
+  role      Role      @default(SALES)
+  name      String
+  unit      String?
+  status    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  simulations Simulation[]
+  reviews     LegalReview[]
+  auditLogs   AuditLog[]
+}
+
+model Customer {
+  id          String   @id @default(uuid())
+  customerId  String   @unique
+  name        String
+  type        String?
+  account     String?
+  address     String?
+  location    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Service {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  category    String
+  basePrice   Decimal
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model TariffRule {
+  id          String   @id @default(uuid())
+  serviceCode String
+  name        String
+  description String?
+  formula     String
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model RevenueSplitRule {
+  id               String   @id @default(uuid())
+  name             String
+  status           String   @default("ACTIVE")
+  witel            Float
+  regional         Float
+  dws              Float
+  hq               Float
+  description      String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Simulation {
+  id             String            @id @default(uuid())
+  simCode        String            @unique
+  salesId        String
+  sales          User              @relation(fields: [salesId], references: [id])
+  status         SimulationStatus  @default(DRAFT)
+  customerName   String?
+  location       String?
+  budget         Decimal?
+  notes          String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  items          ServiceParameter[]
+  revenueSplit   RevenueSplit?
+  legalReview    LegalReview?
+  documents      Document[]
+  auditLogs      AuditLog[]
+}
+
+model ServiceParameter {
+  id                  String    @id @default(uuid())
+  simulationId        String
+  simulation          Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  serviceCode         String
+  bandwidth          Int
+  sla                Int
+  durationMonths     Int
+  notes              String?
+  tariffTotal        Decimal?
+  customPrice        Decimal?
+  discountPercent    Decimal?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model RevenueSplit {
+  id              String     @id @default(uuid())
+  simulationId    String     @unique
+  simulation      Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  totalContract   Decimal
+  percentageWitel Float
+  percentageRegional Float
+  percentageDws   Float
+  percentageHq    Float
+  nominalWitel    Decimal
+  nominalRegional Decimal
+  nominalDws      Decimal
+  nominalHq       Decimal
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model LegalReview {
+  id             String    @id @default(uuid())
+  simulationId   String    @unique
+  simulation     Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  reviewerId     String?
+  reviewer       User?     @relation(fields: [reviewerId], references: [id])
+  notes          String?
+  status         String    @default("pending")
+  reviewedAt     DateTime?
+  revisionHistory Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Document {
+  id          String    @id @default(uuid())
+  simulationId String
+  simulation  Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  docType     String
+  title       String
+  fileName    String
+  filePath    String
+  status      String    @default("generated")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model AuditLog {
+  id          String    @id @default(uuid())
+  actorId     String?
+  actor       User?     @relation(fields: [actorId], references: [id])
+  simulationId String?
+  simulation  Simulation? @relation(fields: [simulationId], references: [id], onDelete: SetNull)
+  action      String
+  entityType  String
+  entityId    String?
+  details     String
+  createdAt   DateTime  @default(now())
+}

@@ -1,9 +1,14 @@
+import { ConfirmationDialog } from '../ConfirmationDialog';
 import React, { useState, useEffect } from 'react';
 import { Save, Edit3, MapPin, Building2, Calendar, Wallet, Trash2, AlertTriangle, X } from 'lucide-react';
 import { Simulation, BudgetInput, SEKTOR_OPTIONS, formatCurrency } from '../../data/mockData';
 import { useApp } from '../../context/AppContext';
 
-interface Props { simulation: Simulation; canEdit: boolean; onBudgetSaved?: () => void; }
+interface Props {
+  simulation: Simulation;
+  canEdit: boolean;
+  onBudgetSaved?: () => void;
+}
 
 // Format angka ke string IDR (tanpa simbol, hanya titik sebagai separator ribuan)
 const formatRupiahDisplay = (val: number): string =>
@@ -26,7 +31,7 @@ const formatTanggalDisplay = (iso: string): string => {
 };
 
 export const BudgetTab: React.FC<Props> = ({ simulation, canEdit, onBudgetSaved }) => {
-  const { updateBudget, deleteBudget } = useApp();
+  const { updateBudget, deleteBudget, saveBudget } = useApp();
   const [editing, setEditing] = useState(!simulation.budget_input);
   const [form, setForm] = useState<BudgetInput>(
     simulation.budget_input ?? {
@@ -40,6 +45,9 @@ export const BudgetTab: React.FC<Props> = ({ simulation, canEdit, onBudgetSaved 
   const [rupiahStr, setRupiahStr] = useState(() => formatRupiahDisplay(form.pagu_anggaran));
   const [saved, setSaved] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [savingBudget, setSavingBudget] = useState(false);
+  const [budgetError, setBudgetError] = useState('');
+  const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
 
   // Sync rupiahStr when form.pagu_anggaran changes externally
   useEffect(() => {
@@ -53,13 +61,52 @@ export const BudgetTab: React.FC<Props> = ({ simulation, canEdit, onBudgetSaved 
     setForm(f => ({ ...f, pagu_anggaran: num }));
   };
 
-  const handleSave = () => {
+  // Draft tetap aman ketika pengguna berpindah tab. Penyimpanan ke server
+  // tetap dilakukan lewat tombol Simpan agar pengguna tetap mengontrol submit.
+  useEffect(() => {
+    if (!editing) return;
+    setAutoSaveStatus('saving');
+    const timer = window.setTimeout(() => {
+      updateBudget(simulation.id, form);
+      setAutoSaveStatus('saved');
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [editing, form, simulation.id, updateBudget]);
+
+  const validateBudget = () => {
+    if (!form.pagu_anggaran || form.pagu_anggaran <= 0) return 'Pagu anggaran harus lebih besar dari Rp 0.';
+    if (!form.tanggal_pengajuan) return 'Tanggal pengajuan wajib diisi.';
+    if (!form.nama_pelanggan.trim()) return 'Nama pelanggan wajib diisi.';
+    if (!form.sektor) return 'Sektor industri wajib dipilih.';
+    if (!form.lokasi.trim()) return 'Lokasi pelanggan wajib diisi.';
+    return '';
+  };
+
+  const persistBudget = async () => {
+    const validationError = validateBudget();
+    if (validationError) {
+      setBudgetError(validationError);
+      return false;
+    }
+    setSavingBudget(true);
+    setBudgetError('');
     updateBudget(simulation.id, form);
-    setEditing(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
-    // Otomatis pindah ke tab Parameter Layanan setelah simpan
-    onBudgetSaved?.();
+    try {
+      await saveBudget(simulation.id);
+      setEditing(false);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+      return true;
+    } catch (error) {
+      setBudgetError(error instanceof Error ? error.message : 'Pagu anggaran gagal disimpan');
+      return false;
+    } finally {
+      setSavingBudget(false);
+    }
+  };
+
+  const handleSaveAndContinue = async () => {
+    if (await persistBudget()) onBudgetSaved?.();
   };
 
   const handleDelete = () => {
@@ -93,17 +140,14 @@ export const BudgetTab: React.FC<Props> = ({ simulation, canEdit, onBudgetSaved 
           {saved && !editing && (
             <span className="text-xs text-green-600 font-medium bg-green-50 px-3 py-1 rounded-full">✓ Tersimpan</span>
           )}
+          {editing && autoSaveStatus !== 'idle' && (
+            <span className="text-xs text-slate-500">{autoSaveStatus === 'saving' ? 'Menyimpan draf…' : 'Draf tersimpan otomatis'}</span>
+          )}
           {canEdit && !editing && simulation.budget_input && (
             <>
               <button onClick={() => setEditing(true)}
                 className="flex items-center gap-2 px-3 py-2 border border-slate-200 rounded-lg text-sm text-slate-600 hover:bg-slate-50">
                 <Edit3 size={14} /> Edit
-              </button>
-              <button
-                onClick={() => setShowDeleteConfirm(true)}
-                className="flex items-center gap-2 px-3 py-2 border border-red-200 rounded-lg text-sm text-red-600 hover:bg-red-50"
-              >
-                <Trash2 size={14} /> Hapus
               </button>
             </>
           )}
@@ -114,7 +158,7 @@ export const BudgetTab: React.FC<Props> = ({ simulation, canEdit, onBudgetSaved 
         {/* Pagu Anggaran — IDR Input */}
         <div className="lg:col-span-2 bg-gradient-to-r from-red-50 to-orange-50 rounded-xl p-5 border border-red-100">
           <div className="flex items-center gap-2 mb-3">
-            <Wallet size={18} style={{ color: '#CC0000' }} />
+            <Wallet size={18} style={{ color: '#e21e26' }} />
             <span className="text-sm font-semibold text-slate-700">Pagu Anggaran (IDR)</span>
           </div>
           {editing ? (
@@ -239,14 +283,21 @@ export const BudgetTab: React.FC<Props> = ({ simulation, canEdit, onBudgetSaved 
         </div>
       </div>
 
+      {budgetError && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          {budgetError}
+        </div>
+      )}
+
       {editing && canEdit && (
         <div className="flex gap-3 pt-2">
           <button
-            onClick={handleSave}
+            onClick={handleSaveAndContinue}
+            disabled={savingBudget}
             className="flex items-center gap-2 px-5 py-2.5 text-white rounded-xl text-sm font-semibold hover:opacity-90"
-            style={{ background: '#CC0000' }}
+            style={{ background: '#e21e26' }}
           >
-            <Save size={15} /> Simpan Pagu Anggaran
+            <Save size={15} /> {savingBudget ? 'Menyimpan...' : 'Simpan & Lanjut Input Parameter'}
           </button>
           {simulation.budget_input && (
             <button
@@ -261,36 +312,10 @@ export const BudgetTab: React.FC<Props> = ({ simulation, canEdit, onBudgetSaved 
 
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full shadow-2xl p-6">
-            <div className="flex items-start gap-4 mb-5">
-              <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center shrink-0">
-                <AlertTriangle size={22} className="text-red-600" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-800 mb-1">Hapus Pagu Anggaran?</h3>
-                <p className="text-sm text-slate-500">
-                  Tindakan ini akan menghapus seluruh data pagu anggaran dan informasi pelanggan pada simulasi <strong>{simulation.sim_code}</strong>. Tindakan ini tidak dapat dibatalkan.
-                </p>
-              </div>
-            </div>
-            <div className="flex gap-3">
-              <button
-                onClick={handleDelete}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-red-600 text-white rounded-xl text-sm font-semibold hover:bg-red-700"
-              >
-                <Trash2 size={14} /> Ya, Hapus
-              </button>
-              <button
-                onClick={() => setShowDeleteConfirm(false)}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-600 hover:bg-slate-50"
-              >
-                <X size={14} /> Batal
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmationDialog title="Hapus pagu anggaran?" description={`Data anggaran dan pelanggan pada simulasi ${simulation.sim_code} akan dihapus permanen.`}
+          action="Hapus pagu" onCancel={() => setShowDeleteConfirm(false)} onConfirm={handleDelete} />
       )}
+
     </div>
   );
 };

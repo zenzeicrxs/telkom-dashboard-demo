@@ -127,7 +127,7 @@ export const FinalsPage: React.FC = () => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-            <Archive size={20} style={{ color: '#1E3A5F' }} />
+            <Archive size={20} style={{ color: '#3d3d3d' }} />
             Arsip File Final
           </h1>
           <p className="text-slate-500 text-sm mt-0.5">
@@ -147,7 +147,7 @@ export const FinalsPage: React.FC = () => {
             onClick={handlePrintAll}
             disabled={filtered.length === 0}
             className="flex items-center gap-2 px-4 py-2.5 text-white rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40"
-            style={{ background: '#CC0000' }}
+            style={{ background: '#e21e26' }}
           >
             <Printer size={15} />
             Cetak Semua
@@ -171,7 +171,7 @@ export const FinalsPage: React.FC = () => {
                       ? 'text-white'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
-                  style={period === key ? { background: '#1E3A5F' } : {}}
+                  style={period === key ? { background: '#3d3d3d' } : {}}
                 >
                   {label}
                 </button>
@@ -194,10 +194,10 @@ export const FinalsPage: React.FC = () => {
       {/* Summary stats */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         {[
-          { label: 'Total File Final', value: filtered.length, unit: 'simulasi', color: '#1E3A5F', bg: '#E0E7FF' },
-          { label: 'Total Kontrak', value: `Rp ${(totalContract / 1e9).toFixed(2)} M`, unit: '', color: '#CC0000', bg: '#FEE2E2' },
+          { label: 'Total File Final', value: filtered.length, unit: 'simulasi', color: '#3d3d3d', bg: '#E0E7FF' },
+          { label: 'Total Kontrak', value: `Rp ${(totalContract / 1e9).toFixed(2)} M`, unit: '', color: '#e21e26', bg: '#FEE2E2' },
           { label: 'Witel (40%)', value: `Rp ${(totalWitel / 1e6).toFixed(1)} Jt`, unit: '', color: '#D97706', bg: '#FEF3C7' },
-          { label: 'DWS (25%)', value: `Rp ${(totalDWS / 1e6).toFixed(1)} Jt`, unit: '', color: '#7C3AED', bg: '#F5F3FF' },
+          { label: 'DWS (25%)', value: `Rp ${(totalDWS / 1e6).toFixed(1)} Jt`, unit: '', color: '#777777', bg: '#F5F3FF' },
           { label: 'HQ (15%)', value: `Rp ${(totalHQ / 1e6).toFixed(1)} Jt`, unit: '', color: '#16A34A', bg: '#DCFCE7' },
         ].map(s => (
           <div key={s.label} className="bg-white rounded-xl p-4 border border-slate-100 shadow-sm">
@@ -252,7 +252,7 @@ export const FinalsPage: React.FC = () => {
                   {/* Card header */}
                   <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: '#1E3A5F' }}>
+                      <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: '#3d3d3d' }}>
                         <FileText size={16} className="text-white" />
                       </div>
                       <div>
@@ -281,7 +281,7 @@ export const FinalsPage: React.FC = () => {
                           setTimeout(() => window.print(), 500);
                         }}
                         className="flex items-center gap-1.5 px-3 py-1.5 text-white rounded-lg text-xs font-medium hover:opacity-90"
-                        style={{ background: '#CC0000' }}
+                        style={{ background: '#e21e26' }}
                       >
                         <Printer size={12} /> Cetak PDF
                       </button>
@@ -303,7 +303,7 @@ export const FinalsPage: React.FC = () => {
                     {/* Nilai kontrak */}
                     <div>
                       <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Nilai Kontrak</div>
-                      <div className="text-sm font-bold" style={{ color: '#CC0000' }}>
+                      <div className="text-sm font-bold" style={{ color: '#e21e26' }}>
                         {sim.revenue_splitting ? formatCurrency(sim.revenue_splitting.total_contract) : '-'}
                       </div>
                       <div className="text-xs text-slate-400 mt-1">
@@ -317,8 +317,8 @@ export const FinalsPage: React.FC = () => {
                       {sim.revenue_splitting ? (
                         <div className="space-y-0.5">
                           {[
-                            { label: 'Witel', val: sim.revenue_splitting.nominal_witel, color: '#CC0000' },
-                            { label: 'Regional', val: sim.revenue_splitting.nominal_regional, color: '#1E3A5F' },
+                            { label: 'Witel', val: sim.revenue_splitting.nominal_witel, color: '#e21e26' },
+                            { label: 'Regional', val: sim.revenue_splitting.nominal_regional, color: '#3d3d3d' },
                             { label: 'DWS', val: sim.revenue_splitting.nominal_dws, color: '#D97706' },
                             { label: 'HQ', val: sim.revenue_splitting.nominal_hq, color: '#16A34A' },
                           ].map(u => (

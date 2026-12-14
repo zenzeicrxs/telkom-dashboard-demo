@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   Cell, PieChart, Pie, RadialBarChart, RadialBar, CartesianGrid
@@ -10,9 +10,10 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { STATUS_COLORS, formatCurrency } from '../data/mockData';
+import { Button } from '../components/ui/button';
 
-const BRAND = '#CC0000';
-const NAVY  = '#1E3A5F';
+const BRAND = '#e21e26';
+const NAVY  = '#3d3d3d';
 const GREEN = '#16A34A';
 const AMBER = '#D97706';
 
@@ -56,8 +57,10 @@ export const LegalDashboard: React.FC = () => {
   const { simulations, currentUser } = useApp();
   const navigate = useNavigate();
 
-  // Legal tidak melihat Draft
-  const legalSims = simulations.filter(s => s.status !== 'Draft');
+  // Legal hanya melihat simulasi yang sudah dikirim atau pernah diproses Legal.
+  const legalSims = simulations.filter(s =>
+    ['Menunggu Legal', 'Revisi', 'Disetujui', 'Final', 'Dibatalkan'].includes(s.status)
+  );
   const pending = legalSims.filter(s => s.status === 'Menunggu Legal');
   const cancelled = legalSims.filter(s => s.status === 'Dibatalkan' && s.legal_unread);
   const reviewed = legalSims.filter(s =>
@@ -154,22 +157,34 @@ export const LegalDashboard: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
         {/* Bar chart: nilai kontrak simulasi yg sudah direview */}
-        <div className="lg:col-span-2 bg-white rounded-xl p-5 border border-slate-100 shadow-sm">
-          <div className="flex items-center justify-between mb-1">
-            <div>
-              <h3 className="text-sm font-semibold text-slate-800">Riwayat Nilai Kontrak Direview</h3>
-              <p className="text-xs text-slate-400">Dalam jutaan Rupiah · hijau = disetujui, merah = revisi</p>
+        <section aria-labelledby="legal-contract-history" className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white lg:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
+            <div className="flex items-start gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-red-50 text-red-700"><TrendingUp size={18} aria-hidden="true" /></span>
+              <div>
+                <h2 id="legal-contract-history" className="text-base font-bold text-slate-900">Riwayat nilai kontrak</h2>
+                <p className="mt-1 text-xs text-slate-500">Simulasi yang telah ditinjau · dalam juta rupiah</p>
+              </div>
             </div>
+            <Button asChild variant="outline" size="sm" className="min-h-9 bg-white text-red-700">
+              <Link to="/legal/history">Lihat riwayat <ArrowRight aria-hidden="true" /></Link>
+            </Button>
           </div>
+          <div className="px-4 pb-4 pt-3 sm:px-5">
           {reviewBarData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={230}>
+            <>
+            <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+              <span className="inline-flex items-center gap-2"><span className="size-2 rounded-full" style={{ background: GREEN }} />Disetujui</span>
+              <span className="inline-flex items-center gap-2"><span className="size-2 rounded-full" style={{ background: BRAND }} />Perlu revisi</span>
+            </div>
+            <ResponsiveContainer width="100%" height={Math.max(180, reviewBarData.length * 32)}>
               <BarChart data={reviewBarData} layout="vertical"
                 margin={{ top: 4, right: 20, left: 4, bottom: 4 }} barCategoryGap="30%">
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
                 <XAxis type="number" tick={{ fontSize: 10, fill: '#94a3b8' }}
                   tickFormatter={v => `${v}Jt`} axisLine={false} tickLine={false} />
-                <YAxis type="category" dataKey="code" tick={{ fontSize: 11, fill: '#64748b', fontWeight: 600 }}
-                  width={58} axisLine={false} tickLine={false} />
+                <YAxis type="category" dataKey="code" tick={{ fontSize: 10, fill: '#515151' }}
+                  width={105} axisLine={false} tickLine={false} />
                 <Tooltip
                   content={({ active, payload, label }: any) => {
                     if (!active || !payload?.length) return null;
@@ -198,13 +213,15 @@ export const LegalDashboard: React.FC = () => {
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
+            </>
           ) : (
             <div className="h-52 flex flex-col items-center justify-center text-slate-400 gap-2">
               <ClipboardCheck size={32} className="text-slate-200" />
               <p className="text-sm">Belum ada riwayat review</p>
             </div>
           )}
-        </div>
+          </div>
+        </section>
 
         {/* Right column: Donut + review rate */}
         <div className="space-y-4">

@@ -1,0 +1,122 @@
+@font-face {
+  font-family: 'Gotham Rounded';
+  src: url('/brand/GothamRounded-Book.otf') format('opentype');
+  font-weight: 400; font-display: swap;
+}
+@font-face {
+  font-family: 'Gotham Rounded';
+  src: url('/brand/GothamRounded-Medium.otf') format('opentype');
+  font-weight: 500 600; font-display: swap;
+}
+@font-face {
+  font-family: 'Gotham Rounded';
+  src: url('/brand/GothamRounded-Bold.otf') format('opentype');
+  font-weight: 700 900; font-display: swap;
+}
+@theme {
+  --color-slate-50: #f7f7f7;
+  --color-slate-100: #eeeeee;
+  --color-slate-200: #dedede;
+  --color-slate-300: #bcbcbc;
+  --color-slate-400: #858585;
+  --color-slate-500: #686868;
+  --color-slate-600: #515151;
+  --color-slate-700: #3d3d3d;
+  --color-slate-800: #292929;
+  --color-slate-900: #202020;
+  --color-red-600: #e21e26;
+  --color-red-700: #ba1820;
+}
+:root { --primary: #e21e26; --ring: #e21e26; --background: #f7f7f7; }
+body { font-family: 'Gotham Rounded', Arial, sans-serif; color: #292929; -webkit-font-smoothing: antialiased; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button:not(:disabled), a { cursor: pointer; }
+:focus-visible { outline: 2px solid #e21e26; outline-offset: 3px; }
+.telkom-logo { display: block; width: 176px; height: auto; object-fit: contain; }
+.simtara-logo { display: block; width: 190px; height: auto; object-fit: contain; }
+.telkom-sidebar { background: #fff; border-right: 1px solid #e5e5e5; }
+.telkom-workspace main > div { max-width: 1600px; margin-inline: auto; }
+.telkom-workspace main h1 { letter-spacing: -.035em; font-size: 24px; line-height: 1.35; }
+.telkom-workspace main .shadow-sm { box-shadow: none; border-color: #e3e3e3; }
+.telkom-workspace main .rounded-xl, .telkom-workspace main .rounded-2xl { border-radius: 8px; }
+.telkom-workspace table { font-variant-numeric: tabular-nums; }
+.sales-workspace {
+  --sales-base: #f8f8f8;
+  --sales-surface: #ffffff;
+  --sales-line: #e2e2e2;
+  --sales-ink: #262626;
+  --sales-muted: #606060;
+  --sales-accent: #ba1820;
+  background: var(--sales-base);
+}
+.sales-overview { display: grid; gap: 1rem; padding: clamp(1rem, 2vw, 1.75rem); color: var(--sales-ink); }
+.sales-titlebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.sales-overview .sales-titlebar h1 { font-size: clamp(1.45rem, 1rem + 1vw, 1.9rem); font-weight: 700; }
+.sales-meta { font-size: .8125rem; line-height: 1.45; color: var(--sales-muted); }
+.sales-cta, .sales-link { display: inline-flex; align-items: center; gap: .4rem; font-size: .8125rem; font-weight: 600; }
+.sales-cta { min-height: 2.65rem; padding: 0 .9rem; border-radius: 7px; background: #e21e26; color: white; }
+.sales-cta:hover { background: #a91520; }
+.sales-link { min-height: 2rem; color: var(--sales-accent); }
+.sales-link:hover { text-decoration: underline; }
+.sales-metrics, .sales-columns { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .75rem; }
+.sales-columns { grid-template-columns: minmax(0,1fr); }
+.sales-panel { min-width: 0; border: 1px solid var(--sales-line); border-radius: 10px; background: var(--sales-surface); padding: 1rem; }
+.sales-metric { position: relative; display: grid; align-content: end; gap: .35rem; min-height: 6rem; padding-right: 3rem; }
+.sales-metric dd { font-size: 1.8rem; font-weight: 700; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.sales-accent { color: var(--sales-accent); }
+.sales-metric-icon { position: absolute; top: .95rem; right: .75rem; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: #fff0f1; color: var(--sales-accent); }
+.sales-panel-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .9rem; }
+.sales-panel-header h2 { display: flex; align-items: center; gap: .5rem; font-size: .95rem; font-weight: 700; color: var(--sales-ink); }
+.sales-panel-header h2 svg { color: var(--sales-accent); flex: none; }
+.sales-task { display: flex; align-items: center; gap: .5rem; min-height: 3.4rem; padding: .6rem; border: 1px solid var(--sales-line); border-radius: 7px; transition: background-color .15s; }
+.sales-task:hover, .sales-table tbody tr:hover { background: #fff7f7; }
+.sales-task > svg, .sales-empty svg { flex: none; color: var(--sales-accent); }
+.sales-badge { display: inline-block; border-radius: 5px; padding: .18rem .35rem; font-size: .6875rem; font-weight: 600; line-height: 1.4; }
+.sales-empty { display: flex; align-items: center; gap: .5rem; padding: .65rem 0; font-size: .8125rem; color: var(--sales-muted); }
+.sales-donut { display: grid; place-items: center; width: min(10rem, 100%); aspect-ratio: 1; margin: .5rem auto 1rem; border-radius: 50%; background: #eeeeee; }
+.sales-donut-center { display: grid; align-content: center; width: 78%; height: 78%; padding: .4rem; border-radius: 50%; background: var(--sales-surface); text-align: center; }
+.sales-donut-value { font-size: .875rem; font-weight: 700; overflow-wrap: anywhere; }
+.sales-allocation-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
+.sales-allocation-list dd { margin-top: .15rem; font-size: .75rem; font-weight: 600; overflow-wrap: anywhere; }
+.sales-dot { display: inline-block; width: .45rem; height: .45rem; border-radius: 50%; margin-right: .35rem; }
+.sales-pipeline > div { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem 0; border-bottom: 1px solid var(--sales-line); font-size: .8125rem; }
+.sales-pipeline dd { display: flex; align-items: center; justify-content: end; gap: .5rem; min-width: 35%; font-variant-numeric: tabular-nums; }
+.sales-track { width: clamp(1.5rem, 6vw, 4rem); height: .3rem; overflow: hidden; border-radius: 1rem; background: #eeeeee; }
+.sales-track span { display: block; height: 100%; border-radius: inherit; background: var(--sales-accent); }
+.sales-overview .sales-table { width: 100%; table-layout: fixed; font-size: .8125rem; text-align: left; }
+.sales-overview .sales-table th, .sales-overview .sales-table td { padding: .65rem .35rem; border-top: 1px solid var(--sales-line); overflow-wrap: anywhere; }
+.sales-overview .sales-table th { color: var(--sales-muted); font-size: .75rem; }
+.sales-table th:first-child { width: 46%; }
+.sales-table td a { font-weight: 600; }
+.sales-table td a:hover { color: var(--sales-accent); text-decoration: underline; }
+@media (min-width: 48rem) {
+  .sales-metrics { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .sales-columns { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (min-width: 80rem) {
+  .sales-columns { grid-template-columns: minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr); }
+  .sales-allocation { grid-column: 1; grid-row: 1; }
+  .sales-actions { grid-column: 2; }
+}
+.telkom-workspace .recharts-tooltip-wrapper > div {
+  background: white !important;
+  border: 1px solid #dedede !important;
+  border-radius: 10px !important;
+  padding: 10px 14px !important;
+  box-shadow: 0 5px 18px rgb(0 0 0 / 10%);
+  color: #292929;
+  font-size: 12px;
+}
+.telkom-workspace th { font-weight: 500; color: #686868; }
+.telkom-workspace td, .telkom-workspace th { padding-top: 14px; padding-bottom: 14px; }
+.telkom-login { background: #fff; }
+.telkom-login-panel { background: #f5f5f5; border-top: 5px solid #e21e26; }
+.telkom-login-panel .text-white { color: #292929; }
+.telkom-login-panel .text-white\/60, .telkom-login-panel .text-white\/50, .telkom-login-panel .text-white\/30, .telkom-login-panel .text-white\/80 { color: #686868; }
+.telkom-login-panel .grid > div { border-radius: 0; border: 0; border-top: 1px solid #d8d8d8; padding: 20px 0; background: transparent; }
+@media (max-width: 640px) {
+  .telkom-workspace main > div { padding: 20px 16px; }
+  .telkom-workspace main > div > .flex:first-child { flex-wrap: wrap; gap: 16px; }
+  .telkom-workspace main h1 { font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }

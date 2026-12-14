@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router';
+import { useParams, useNavigate, useBlocker, useLocation } from 'react-router';
+import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '../components/ui/alert-dialog';
 import {
   ArrowLeft, Wallet, Settings, BarChart2, PieChart, FileText,
   Shield, ChevronRight, Info, Trash2, XCircle
@@ -28,18 +29,36 @@ const TABS: { key: TabKey; label: string; icon: React.ReactNode; desc: string }[
 export const SimulationDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { simulations, currentUser, cancelSimulation, markLegalViewed } = useApp();
+  const location = useLocation();
+  const { simulations, currentUser, deleteDraft, applyScenario, persistSimulation, markLegalViewed } = useApp();
 
   // Jika status Revisi, langsung buka tab Parameter Layanan
   const [activeTab, setActiveTab] = useState<TabKey>(() => {
     const s = simulations.find(sim => sim.id === id);
-    return s?.status === 'Revisi' ? 'params' : 'budget';
+    if (location.state?.followUp && s?.status === 'Disetujui') return 'review';
+    if (location.state?.followUp && s?.revenue_splitting && ['Draft', 'Simulated'].includes(s.status)) return 'results';
+    return s && ['Revisi', 'Revision Required'].includes(s.status) ? 'params' : 'budget';
   });
 
   // Guard: apakah parameter berubah setelah simulasi terakhir dijalankan?
   const [paramsStale, setParamsStale] = useState(false);
+  const [scenarioConfirmed, setScenarioConfirmed] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [scenarioError, setScenarioError] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const deletedId = React.useRef<string | null>(null);
 
   const sim = simulations.find(s => s.id === id);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    !!sim && deletedId.current !== sim.id && !sim.revenue_splitting && currentLocation.pathname !== nextLocation.pathname
+  );
+  useEffect(() => {
+    if (!sim || sim.revenue_splitting) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => { window.removeEventListener('beforeunload', warn); };
+  }, [sim?.id, !!sim?.revenue_splitting]);
 
   // Tandai sebagai sudah dibaca ketika legal membuka simulasi yang unread
   useEffect(() => {
@@ -61,8 +80,25 @@ export const SimulationDetailPage: React.FC = () => {
   }
 
   const canEdit = currentUser?.role === 'sales' &&
-    ['Draft', 'Revisi'].includes(sim.status) &&
+    ['Draft', 'Simulated', 'Revisi', 'Revision Required'].includes(sim.status) &&
     sim.sales_id === currentUser.id;
+  const canDeleteDraft = currentUser?.role === 'sales' &&
+    ['Draft', 'Simulated', 'Revisi', 'Revision Required'].includes(sim.status) &&
+    sim.sales_id === currentUser.id;
+
+  const handleDeleteDraft = async () => {
+    if (deleting || !canDeleteDraft) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await deleteDraft(sim.id);
+      deletedId.current = sim.id;
+      navigate('/simulations', { replace: true });
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : 'Draft gagal dihapus.');
+      setDeleting(false);
+    }
+  };
 
   const stepDone = {
     budget: !!sim.budget_input,
@@ -74,6 +110,10 @@ export const SimulationDetailPage: React.FC = () => {
   };
 
   const handleTabClick = (tabKey: TabKey) => {
+    if (canEdit && !scenarioConfirmed && ['revenue', 'review', 'documents'].includes(tabKey)) {
+      setActiveTab('results');
+      return;
+    }
     // Blokir akses ke Hasil/Revenue jika params berubah — diam-diam kunci saja
     if (
       paramsStale &&
@@ -88,6 +128,21 @@ export const SimulationDetailPage: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full">
+      <AlertDialog open={blocker.state === 'blocked'} onOpenChange={open => { if (!open && blocker.state === 'blocked') blocker.reset(); }}>
+        <AlertDialogContent className="bg-white rounded-2xl border-slate-200 p-6 sm:p-7">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-600"><FileText size={22} /></div>
+          <AlertDialogHeader className="text-left">
+            <AlertDialogTitle className="text-slate-900">Keluar dari simulasi?</AlertDialogTitle>
+            <AlertDialogDescription className="text-slate-600 leading-relaxed">
+              Isian ini belum tersimpan sebagai Draft. Jalankan simulasi terlebih dahulu agar hasilnya tercatat dan bisa dibuka kembali dari daftar simulasi.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="mt-2">
+            <AlertDialogCancel onClick={() => blocker.state === 'blocked' && blocker.reset()} className="border-slate-200">Lanjut mengisi</AlertDialogCancel>
+            <AlertDialogAction onClick={() => blocker.state === 'blocked' && blocker.proceed()} className="bg-red-600 text-white hover:bg-red-700">Keluar dari simulasi</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {/* Top bar */}
       <div className="bg-white border-b border-slate-100 px-4 lg:px-6 py-3">
         <div className="flex items-center gap-3">
@@ -124,7 +179,38 @@ export const SimulationDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Hapus tombol Hapus — tidak ada tombol hapus di sini */}
+          {canDeleteDraft && (
+            <AlertDialog open={deleteOpen} onOpenChange={open => {
+              if (!deleting) {
+                setDeleteOpen(open);
+                setDeleteError('');
+              }
+            }}>
+            <AlertDialogTrigger asChild>
+            <button
+              className="flex items-center gap-2 px-3 py-2 border border-red-200 rounded-lg text-sm font-semibold text-red-600 hover:bg-red-50 shrink-0"
+              title="Hapus draft simulasi"
+            >
+              <Trash2 size={15} /> Hapus Draft
+            </button>
+            </AlertDialogTrigger>
+            <AlertDialogContent className="rounded-2xl border-slate-200 bg-white p-6 sm:p-7">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-600"><Trash2 size={22} /></div>
+              <AlertDialogHeader className="text-left">
+                <AlertDialogTitle>Hapus draft {sim.sim_code}?</AlertDialogTitle>
+                <AlertDialogDescription>Semua isian pada draft ini akan dihapus permanen.</AlertDialogDescription>
+              </AlertDialogHeader>
+              {deleteError && <p role="alert" className="text-sm text-red-700">{deleteError}</p>}
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={deleting}>Batal</AlertDialogCancel>
+                <AlertDialogAction disabled={deleting} className="bg-red-600 text-white hover:bg-red-700" onClick={event => {
+                  event.preventDefault();
+                  void handleDeleteDraft();
+                }}>{deleting ? 'Menghapus…' : 'Hapus draft'}</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+            </AlertDialog>
+          )}
         </div>
 
         {/* Tab navigation */}
@@ -149,7 +235,7 @@ export const SimulationDetailPage: React.FC = () => {
                         ? 'text-slate-600 hover:bg-slate-100'
                         : 'text-slate-400 hover:bg-slate-50'
                 }`}
-                style={active ? { background: '#CC0000' } : {}}
+                style={active ? { background: '#e21e26' } : {}}
               >
                 {tab.icon}
                 {tab.label}
@@ -203,11 +289,33 @@ export const SimulationDetailPage: React.FC = () => {
             simulation={sim}
             canEdit={canEdit}
             onParamChange={() => { setParamsStale(true); }}
-            onSimRun={() => { setParamsStale(false); setActiveTab('results'); }}
+            onSimRun={() => { setParamsStale(false); setScenarioConfirmed(false); setActiveTab('results'); }}
           />
         )}
-        {activeTab === 'results' && <ResultsTab simulation={sim} />}
-        {activeTab === 'revenue' && <RevenueSplitTab simulation={sim} />}
+        {activeTab === 'results' && scenarioError && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{scenarioError}</p>}
+        {activeTab === 'results' && (
+          <ResultsTab
+            simulation={sim}
+            canEdit={canEdit}
+            onEditBudget={() => setActiveTab('budget')}
+            onEditParameters={() => setActiveTab('params')}
+            onApplyScenario={async (scenarioId) => {
+              try {
+              applyScenario(sim.id, scenarioId);
+              setScenarioError('');
+              await persistSimulation(sim.id);
+              setScenarioConfirmed(true);
+              setActiveTab('revenue');
+              } catch (error) { setScenarioError(error instanceof Error ? error.message : 'Skenario gagal disimpan'); }
+            }}
+          />
+        )}
+        {activeTab === 'revenue' && <>
+          <RevenueSplitTab simulation={sim} />
+          <div className="mt-6 flex justify-end border-t border-slate-200 pt-4">
+            <button onClick={() => setActiveTab('review')} className="rounded-lg bg-red-600 px-4 py-3 text-sm font-semibold text-white hover:bg-red-700">Lanjut ke Review Legal →</button>
+          </div>
+        </>}
         {activeTab === 'review' && <LegalReviewTab simulation={sim} />}
         {activeTab === 'documents' && <DocumentsTab simulation={sim} />}
       </div>

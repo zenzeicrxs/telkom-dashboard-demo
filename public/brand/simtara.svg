@@ -1,0 +1,15 @@
+<svg aria-labelledby="title desc" role="img" viewBox="0 0 480 165" xmlns="http://www.w3.org/2000/svg">
+  <title id="title">SIMTARA</title>
+  <desc id="desc">Simulate. Optimize. Allocate.</desc>
+  <g transform="translate(35 25)" fill="none" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M52 17 H26 C3 17 3 44 26 44 H35 C61 44 61 74 35 74 H7" stroke="#ED0026"/>
+    <path d="M78 31 V74" stroke="#ED0026"/>
+    <circle cx="78" cy="10" r="7.5" fill="#ED0026"/>
+    <path d="M104 74 V31 M104 45 C104 24 139 24 139 45 V74 M139 45 C139 24 174 24 174 45 V74" stroke="#ED0026"/>
+    <path d="M200 8 V56 Q200 74 219 74 M187 31 H217" stroke="#202124"/>
+    <path d="M280 74 V52 A23 23 0 1 0 257 75 Q272 75 280 64" stroke="#202124"/>
+    <path d="M306 74 V31 M306 49 Q309 29 335 31" stroke="#202124"/>
+    <path d="M395 74 V52 A23 23 0 1 0 372 75 Q387 75 395 64" stroke="#202124"/>
+  </g>
+  <text x="39" y="132" font-family="Arial,sans-serif" font-size="12" letter-spacing="1.5" fill="#747474">SIMULATE. OPTIMIZE. ALLOCATE.</text>
+</svg>
